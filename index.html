@@ -143,6 +143,27 @@ td button{min-height:38px;padding:0 10px;font-weight:500}
 .zsel button[aria-pressed=true]{color:#fff}
 .addrow{display:flex;gap:8px;flex-wrap:wrap}
 .addrow button{border-style:dashed}
+.tots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:18px}
+.tot{background:var(--card);border-radius:14px;padding:12px 16px}
+.tot h3{font-size:20px;margin-bottom:6px}
+.tot .kv b{font-size:22px}
+.alist{display:flex;flex-direction:column;gap:8px}
+.aitem{display:grid;grid-template-columns:7.5em minmax(0,1fr) repeat(5,5.2em);gap:10px;align-items:center;text-align:left;background:var(--card);border:1px solid transparent;border-radius:12px;padding:10px 14px;font-weight:500;min-height:60px;width:100%}
+.aitem:hover{border-color:var(--mut)}
+.aitem .d{color:var(--mut);font-size:14px;line-height:1.25}
+.aitem .t{font-family:'Barlow Condensed',sans-serif;font-size:21px;font-weight:600;line-height:1.1}
+.aitem .t small{display:block;font-family:Barlow,sans-serif;font-size:13px;color:var(--mut);font-weight:500}
+.aitem .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.aitem .v small{display:block;color:var(--mut);font-size:12px}
+.dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin:14px 0}
+.dgrid div{border-top:2px solid var(--line);padding-top:6px}
+.dgrid span{display:block;color:var(--mut);font-size:13px}
+.dgrid b{font-family:'Barlow Condensed',sans-serif;font-size:28px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.zrow{display:grid;grid-template-columns:7.5em minmax(0,1fr) 4.5em 3em;gap:8px;align-items:center;font-size:15px;margin:4px 0}
+.zrow i{display:block;height:18px;border-radius:4px;min-width:2px}
+.zrow .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dcols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;margin-top:18px}
+@media(max-width:780px){.aitem{grid-template-columns:6.5em minmax(0,1fr) 5em 5em}.aitem .v.x{display:none}.tots{grid-template-columns:minmax(0,1fr)}.dcols{grid-template-columns:minmax(0,1fr)}}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:500;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;z-index:20}
 #toast.show{opacity:1}
 @media(max-width:980px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}.tile.big{grid-column:1/-1}.stats{grid-template-columns:repeat(4,minmax(0,1fr))}.cols{grid-template-columns:minmax(0,1fr)}}
@@ -163,7 +184,7 @@ td button{min-height:38px;padding:0 10px;font-weight:500}
     <button class="dev ghost" id="bDemo" title="Dati simulati per provare l'app senza rullo"><span class="dot" id="dDemo"></span><span><b>Prova</b><small id="sDemo">Senza rullo</small></span></button>
   </div>
 </div></header>
-<nav class="views" aria-label="Pagine"><div class="wrap"><a href="#pedala">Pedala</a><a href="#allenamenti">Allenamenti</a><a href="#uscite">Uscite</a><a href="#impostazioni">Impostazioni</a><span class="rideNow" id="navRide"></span></div></nav>
+<nav class="views" aria-label="Pagine"><div class="wrap"><a href="#pedala">Pedala</a><a href="#allenamenti">Allenamenti</a><a href="#attivita">Attività</a><a href="#impostazioni">Impostazioni</a><span class="rideNow" id="navRide"></span></div></nav>
 <div class="banner" id="banner" hidden><div class="wrap"><div id="bannerTx"></div></div></div>
 
 <main>
@@ -263,10 +284,14 @@ td button{min-height:38px;padding:0 10px;font-weight:500}
   <div class="lib" id="lib"></div>
   <p class="mut small">Tocca Usa per caricarlo in Pedala → Allenamento. Le zone si calcolano sulla tua FTP; i watt restano fissi.</p>
 </div></section>
-<section class="band" data-view="uscite" hidden id="log"><div class="wrap">
-  <h2 style="margin-bottom:14px">Le tue uscite</h2>
-  <div id="rides"></div>
-  <p class="mut small">Le uscite restano salvate in questo browser. Il file TCX si carica su Strava (Carica attività → File), Garmin Connect o intervals.icu.</p>
+<section class="band" data-view="attivita" hidden id="log"><div class="wrap">
+  <div id="actList">
+    <div class="row" style="justify-content:space-between;margin-bottom:14px"><h2>Attività</h2><div class="row"><button id="bBk">Salva backup</button><input type="file" id="bkFile" accept=".json" hidden><button id="bRs">Ripristina backup</button></div></div>
+    <div class="tots" id="tots"></div>
+    <div id="rides"></div>
+    <p class="mut small">Le attività restano salvate in questo browser, su questo dispositivo. Ogni tanto premi Salva backup: il file .json si ripristina anche su un altro dispositivo. Il .tcx si carica su Strava (Carica attività → File), Garmin Connect o intervals.icu.</p>
+  </div>
+  <div id="actDet" hidden></div>
 </div></section>
 
 <section class="band" data-view="impostazioni" hidden id="setup"><div class="wrap">
@@ -282,7 +307,7 @@ td button{min-height:38px;padding:0 10px;font-weight:500}
       <li>Apri questa pagina in <b>Chrome o Edge</b> su PC, Mac o Android (Safari e iPhone non hanno il Bluetooth web).</li>
       <li>Scollega il KICKR e la fascia da Zwift, app Wahoo, ELEMNT o orologio: molti sensori accettano una sola connessione.</li>
       <li>Tocca <b>Rullo</b>, scegli il KICKR nella finestra del browser; poi <b>Fascia cardio</b>. Non serve abbinarli nelle impostazioni del sistema.</li>
-      <li>Scegli la modalità, premi <b>Inizia</b>. A fine uscita <b>Termina e salva</b>, poi scarica il TCX per Strava.</li>
+      <li>Scegli la modalità, premi <b>Inizia</b>. A fine allenamento <b>Termina e salva</b>: la trovi in <b>Attività</b>, da dove esporti il .tcx per Strava.</li>
     </ol>
     <p>I KICKR recenti usano il protocollo standard FTMS: ERG e pendenza funzionano. I KICKR con firmware vecchio usano il protocollo Wahoo: l'app lo prova in automatico; se i comandi non arrivano, aggiorna il firmware con l'app Wahoo. Se l'app si chiude durante un'uscita, alla riapertura ti propone di recuperarla.</p>
   </div>
@@ -290,7 +315,7 @@ td button{min-height:38px;padding:0 10px;font-weight:500}
 </main>
 
 <div class="dlg" id="dlg" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="dlgT">
-  <h2 id="dlgT" style="font-size:28px">Salvare l'uscita?</h2>
+  <h2 id="dlgT" style="font-size:28px">Salvare l'attività?</h2>
   <div class="mut" id="dlgS"></div>
   <label class="small" style="display:flex;flex-direction:column;gap:4px;font-weight:600">Nome<input id="dlgN"></label>
   <div class="row"><button class="go" id="dlgOk">Salva</button><button id="dlgBack">Continua a pedalare</button><button id="dlgNo">Scarta</button></div>
@@ -557,22 +582,71 @@ function goBtn(){const b=$('#bGo');b.textContent=state==='run'?'Pausa':state==='
 function toggle(){if(state==='idle'){R=newRide();state='run';wake();if(S.mode==='climb'&&CL.pos>=CL.total){CL.pos=0;CL.fin=false}}else if(state==='run'){state='pause';LS.set('ast.cur',R)}else state='run';goBtn()}
 function rideName(r){return r.climb&&S.mode==='climb'?r.climb:r.wo&&S.mode==='wo'?r.wo:S.mode==='erg'?'ERG '+S.erg+' W':'Pedalata in pendenza'}
 function ending(){if(!R)return;if(state==='run')state='pause';goBtn();$('#dlgS').textContent=`${fT(R.t)} · ${f2(R.dist/1000)} km · ${R.t?Math.round(R.sp/R.t):0} W medi · ${Math.round(R.kj)} kJ`;$('#dlgN').value=rideName(R);$('#dlg').hidden=false;$('#dlgOk').focus()}
-let rides=LS.get('ast.rides',[]);
-function storeRides(){while(!LS.set('ast.rides',rides)){const o=rides.slice().reverse().find(r=>r.s);if(!o){toast('Memoria piena: impossibile salvare');return false}delete o.s;toast('Memoria piena: tolti i dettagli dell\'uscita più vecchia')}return true}
-function finish(save){if(save&&R){const r=R;rides.unshift({id:'r'+r.start,start:r.start,name:$('#dlgN').value.trim()||rideName(r),dur:r.t,dist:Math.round(r.dist),gain:Math.round(r.gain),kj:Math.round(r.kj),ap:r.t?Math.round(r.sp/r.t):0,np:r.npn?Math.round((r.np4/r.npn)**.25):0,maxp:r.maxp,ahr:r.nhr?Math.round(r.shr/r.nhr):0,acad:r.nc?Math.round(r.sc/r.nc):0,s:r.s});if(storeRides())toast('Uscita salvata')}
+let rides=[];
+const DB={db:null,open(){return new Promise(res=>{try{const q=indexedDB.open('ast',1);q.onupgradeneeded=()=>q.result.createObjectStore('acts',{keyPath:'id'});q.onsuccess=()=>{DB.db=q.result;res(true)};q.onerror=()=>res(false)}catch(e){res(false)}})},
+  tx(m,f){return new Promise((res,rej)=>{const t=DB.db.transaction('acts',m),o=t.objectStore('acts'),r=f(o);t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})},
+  all(){return DB.tx('readonly',o=>o.getAll())},put(r){return DB.tx('readwrite',o=>o.put(r))},del(id){return DB.tx('readwrite',o=>o.delete(id))}};
+const sortR=()=>rides.sort((a,b)=>b.start-a.start);
+async function saveAct(r){if(DB.db){try{await DB.put(r);return true}catch(e){toast('Salvataggio non riuscito: memoria piena?');return false}}return storeRides()}
+async function delAct(id){rides=rides.filter(x=>x.id!==id);if(DB.db){try{await DB.del(id)}catch(e){}}else storeRides()}
+function storeRides(){while(!LS.set('ast.rides',rides)){const o=rides.slice().reverse().find(r=>r.s);if(!o){toast('Memoria piena: impossibile salvare');return false}delete o.s;toast('Memoria piena: tolti i dettagli dell\'attività più vecchia')}return true}
+async function loadActs(){const ok=await DB.open();const old=LS.get('ast.rides',[]);
+  if(ok){try{rides=await DB.all()||[];if(old.length){for(const r of old)if(!rides.some(x=>x.id===r.id)){await DB.put(r);rides.push(r)}LS.del('ast.rides')}}catch(e){rides=old}}else rides=old;
+  sortR();paintRides()}
+function finish(save){if(save&&R){const r=R;const rec={id:'r'+r.start,start:r.start,ftp:S.ftp,mode:S.mode,name:$('#dlgN').value.trim()||rideName(r),dur:r.t,dist:Math.round(r.dist),gain:Math.round(r.gain),kj:Math.round(r.kj),ap:r.t?Math.round(r.sp/r.t):0,np:r.npn?Math.round((r.np4/r.npn)**.25):0,maxp:r.maxp,ahr:r.nhr?Math.round(r.shr/r.nhr):0,acad:r.nc?Math.round(r.sc/r.nc):0,s:r.s};rides.unshift(rec);saveAct(rec).then(ok=>{if(ok)toast('Attività salvata: la trovi in Attività')})}
   R=null;state='idle';LS.del('ast.cur');$('#dlg').hidden=true;goBtn();paintStats();paintRides();try{wl&&wl.release()}catch(e){}}
 
 /* ---------- storico ---------- */
-function paintRides(){const el=$('#rides');if(!rides.length){el.innerHTML='<div class="empty">Ancora nessuna uscita salvata. Premi Inizia e, alla fine, Termina e salva.</div>';return}
-  el.innerHTML=`<div class="scroll"><table class="stack"><thead><tr><th>Data</th><th>Uscita</th><th class="n">Durata</th><th class="n">Km</th><th class="n">D+</th><th class="n">W medi</th><th class="n">NP</th><th class="n">FC</th><th class="n">kJ</th><th></th></tr></thead><tbody>${rides.map(r=>{const d=new Date(r.start);return`<tr><td>${d.toLocaleDateString('it-IT',{day:'numeric',month:'short',year:'numeric'})} ${d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}</td><td>${esc(r.name)}</td><td class="n">${fT(r.dur)}</td><td class="n">${f1(r.dist/1000)}</td><td class="n">${r.gain} m</td><td class="n">${r.ap}</td><td class="n">${r.np}</td><td class="n">${r.ahr||'–'}</td><td class="n">${r.kj}</td><td><div class="row">${r.s?`<button data-x="${esc(r.id)}">TCX</button>`:''}<button data-del="${esc(r.id)}">Elimina</button></div></td></tr>`}).join('')}</tbody></table></div>`}
+const dFmt=t=>new Date(t).toLocaleDateString('it-IT',{weekday:'short',day:'numeric',month:'short'}),yFmt=t=>new Date(t).toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'}),hFmt=t=>new Date(t).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});
+const fH=s=>{const h=Math.floor(s/3600),m=Math.round(s%3600/60);return h?`${h} h ${String(m).padStart(2,'0')}′`:`${m}′`};
+function paintRides(){const el=$('#rides');
+  const d0=new Date();d0.setHours(0,0,0,0);const wk=new Date(d0);wk.setDate(d0.getDate()-((d0.getDay()+6)%7));const mo=new Date(d0.getFullYear(),d0.getMonth(),1);
+  const sum=f=>{const a=rides.filter(f);return{n:a.length,t:a.reduce((x,r)=>x+r.dur,0),km:a.reduce((x,r)=>x+r.dist,0)/1000,kj:a.reduce((x,r)=>x+r.kj,0)}};
+  $('#tots').innerHTML=[['Questa settimana',sum(r=>r.start>=wk.getTime())],['Questo mese',sum(r=>r.start>=mo.getTime())],['Totale',sum(()=>true)]].map(([t,v])=>`<div class="tot"><h3>${t}</h3><div class="kv"><div><span>Attività</span><b>${v.n}</b></div><div><span>Tempo</span><b>${fH(v.t)}</b></div><div><span>Km</span><b>${f1(v.km)}</b></div></div></div>`).join('');
+  if(!rides.length){el.innerHTML='<div class="empty">Ancora nessuna attività salvata. In Pedala premi Inizia e, alla fine, Termina e salva.</div>';return}
+  el.innerHTML='<div class="alist">'+rides.map(r=>`<button class="aitem" data-open="${esc(r.id)}"><span class="d">${dFmt(r.start)}<br>${hFmt(r.start)}</span><span class="t">${esc(r.name)}<small>${r.s?'':'solo riepilogo'}</small></span><span class="v">${fT(r.dur)}<small>durata</small></span><span class="v">${f1(r.dist/1000)}<small>km</small></span><span class="v x">${r.ap} W<small>media</small></span><span class="v x">${r.np} W<small>NP</small></span><span class="v x">${r.ahr||'–'}<small>FC media</small></span></button>`).join('')+'</div>'}
+let curAct=null;
+function best(s,n){if(!s||s.length<n)return 0;let w=0,b=0;for(let i=0;i<s.length;i++){w+=s[i][0];if(i>=n)w-=s[i-n][0];if(i>=n-1)b=Math.max(b,w)}return Math.round(b/n)}
+function openAct(id){const r=rides.find(x=>x.id===id);if(!r)return;curAct=r;const ftp=r.ftp||S.ftp,IF=r.np?r.np/ftp:0,tss=Math.round(r.dur*r.np*IF/(ftp*3600)*100),sm=r.s||[];
+  const mhr=sm.reduce((a,x)=>Math.max(a,x[2]||0),0),zt=ZN.map(()=>0);for(const x of sm){const z=zone(x[0]);zt[ZN.indexOf(z)]++}
+  const ztot=sm.length||1,bests=[[5,'5 s'],[60,'1 min'],[300,'5 min'],[1200,'20 min'],[3600,'60 min']].map(([n,l])=>[l,best(sm,n)]).filter(x=>x[1]);
+  $('#actDet').innerHTML=`<div class="row" style="margin-bottom:12px"><button id="aBack">← Tutte le attività</button></div>
+  <div class="mut">${yFmt(r.start)}, ore ${hFmt(r.start)}</div>
+  <div class="row" style="margin-top:4px"><input id="aName" value="${esc(r.name)}" aria-label="Nome attività" style="flex:1;font-family:'Barlow Condensed',sans-serif;font-size:30px;font-weight:600;max-width:640px"></div>
+  <div class="dgrid">${[['Durata',fT(r.dur)],['Distanza',f2(r.dist/1000)+' km'],['Velocità media',f1(r.dur?r.dist/r.dur*3.6:0)+' km/h'],['Dislivello',r.gain+' m'],['Potenza media',r.ap+' W'],['Normalizzata',r.np+' W'],['Potenza max',(r.maxp||0)+' W'],['Lavoro',r.kj+' kJ'],['IF',IF?IF.toFixed(2).replace('.',','):'–'],['TSS',tss||'–'],['FC media',r.ahr?r.ahr+' bpm':'–'],['FC max',mhr?mhr+' bpm':'–'],['Cadenza media',r.acad?r.acad+' rpm':'–']].map(([k,v])=>`<div><span>${k}</span><b>${v}</b></div>`).join('')}</div>
+  <div class="row"><button class="go" id="aTcx" ${r.s?'':'disabled'}>Esporta .tcx</button><button id="aDel">Elimina attività</button><span class="mut small">IF e TSS calcolati con FTP ${ftp} W</span></div>
+  ${sm.length?`<div style="margin-top:20px"><div class="fig" style="min-height:260px"><svg id="aChart" role="img" aria-label="Potenza e battito nel tempo"></svg></div><div class="figcap"><span><span class="leg"><i style="background:var(--pink)"></i>Potenza (colore = zona)</span><span class="leg"><i style="background:#d6332b;height:3px"></i>Battito</span><span class="leg"><i style="background:var(--mut);height:3px"></i>Altimetria</span></span><span>${fT(r.dur)}</span></div></div>
+  <div class="dcols"><div><h3 style="font-size:24px;margin-bottom:8px">Tempo nelle zone</h3>${ZN.map((z,i)=>`<div class="zrow"><span>${z[1]} ${z[2]}</span><i style="width:${(zt[i]/ztot*100).toFixed(1)}%;background:${z[3]}"></i><span class="n">${fT(zt[i])}</span><span class="n mut">${Math.round(zt[i]/ztot*100)}%</span></div>`).join('')}</div>
+  <div><h3 style="font-size:24px;margin-bottom:8px">Migliori potenze</h3>${bests.length?`<div class="dgrid" style="margin:0">${bests.map(([l,w])=>`<div><span>${l}</span><b>${w} W</b></div>`).join('')}</div>`:'<p class="mut">Attività troppo breve.</p>'}</div></div>`:'<p class="mut" style="margin-top:16px">Per questa attività è rimasto solo il riepilogo: i dettagli secondo per secondo non sono disponibili.</p>'}`;
+  $('#actList').hidden=true;$('#actDet').hidden=false;scrollTo(0,0);drawAct();if(sm.length)roA.observe($('#aChart'))}
+function drawAct(){const sv=$('#aChart');if(!sv||!curAct||!curAct.s)return;const W=sv.clientWidth,H=sv.clientHeight;if(!W)return;const sm=curAct.s,n=sm.length,B=Math.max(1,Math.ceil(n/Math.min(W/2,n))),pts=[];
+  for(let i=0;i<n;i+=B){const c=sm.slice(i,i+B),hr=c.filter(x=>x[2]);pts.push({t:i,p:c.reduce((a,x)=>a+x[0],0)/c.length,hr:hr.length?hr.reduce((a,x)=>a+x[2],0)/hr.length:0,alt:c[0][5]})}
+  const mx=Math.max(S.ftp*1.5,...pts.map(q=>q.p)),pad=24,bw=W/pts.length,Y=p=>H-pad-p/mx*(H-pad-10);let h='';
+  const al=pts.map(q=>q.alt),amin=Math.min(...al),amax=Math.max(...al);if(amax-amin>2){h+=`<polygon points="0,${H-pad} ${pts.map((q,i)=>`${(i*bw).toFixed(1)},${(H-pad-(q.alt-amin)/(amax-amin)*(H-pad-10)*.45).toFixed(1)}`).join(' ')} ${W},${H-pad}" fill="var(--line)"/>`}
+  h+=pts.map((q,i)=>q.p?`<rect x="${(i*bw).toFixed(1)}" y="${Y(q.p).toFixed(1)}" width="${(bw+.4).toFixed(1)}" height="${(H-pad-Y(q.p)).toFixed(1)}" fill="${zone(q.p)[3]}"/>`:'').join('');
+  const hp=pts.map((q,i)=>q.hr?`${(i*bw+bw/2).toFixed(1)},${(H-pad-(q.hr-50)/150*(H-pad-10)).toFixed(1)}`:null);let seg=[],ls='';for(const x of hp.concat([null])){if(x)seg.push(x);else{if(seg.length>1)ls+=`<polyline points="${seg.join(' ')}" fill="none" stroke="#d6332b" stroke-width="2"/>`;seg=[]}}h+=ls;
+  const fy=Y(S.ftp);h+=`<line x1="0" x2="${W}" y1="${fy}" y2="${fy}" stroke="var(--mut)" stroke-dasharray="4 4"/><text x="6" y="${fy-5}" font-size="13" fill="var(--mut)">FTP</text>`;
+  const stp=n>7200?1800:n>2400?600:n>600?300:60;for(let t=stp;t<n;t+=stp*(W<520?2:1))h+=`<text x="${clamp(t/n*W,16,W-20)}" y="${H-7}" font-size="13" fill="var(--mut)" text-anchor="middle">${Math.round(t/60)}′</text>`;
+  sv.innerHTML=h}
+const roA=new ResizeObserver(drawAct);
+function closeAct(){curAct=null;$('#actDet').hidden=true;$('#actList').hidden=false;paintRides()}
+$('#rides').addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b)openAct(b.dataset.open)});
+$('#actDet').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!curAct)return;const r=curAct;
+  if(b.id==='aBack')closeAct();
+  if(b.id==='aTcx'&&r.s)download(`${new Date(r.start).toISOString().slice(0,10)} ${r.name.replace(/[^\w\- àèéìòù]/gi,'')}.tcx`,tcx(r));
+  if(b.id==='aDel'){if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Sicuro? Elimina';setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;b.textContent='Elimina attività'}},3000);return}delAct(r.id).then(()=>{closeAct();toast('Attività eliminata')})}});
+$('#actDet').addEventListener('change',e=>{if(e.target.id==='aName'&&curAct){curAct.name=e.target.value.trim()||curAct.name;saveAct(curAct);toast('Nome salvato')}});
+$('#bBk').addEventListener('click',()=>{if(!rides.length){toast('Nessuna attività da salvare');return}download(`alexardi-backup-${new Date().toISOString().slice(0,10)}.json`,JSON.stringify({app:'Alexardi Smart Training',v:1,acts:rides,wo:mine}),'application/json')});
+$('#bRs').addEventListener('click',()=>$('#bkFile').click());
+$('#bkFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const j=JSON.parse(await f.text()),acts=Array.isArray(j)?j:j.acts;if(!Array.isArray(acts))throw 0;let n=0;
+  for(const r of acts){if(!r||typeof r.id!=='string'||typeof r.start!=='number'||rides.some(x=>x.id===r.id))continue;r.name=String(r.name||'Attività');rides.push(r);await saveAct(r);n++}
+  if(Array.isArray(j.wo))for(const w of j.wo)if(w&&typeof w.id==='string'&&typeof w.t==='string'&&!mine.some(x=>x.id===w.id))mine.push({id:w.id,n:String(w.n||'Allenamento'),t:w.t,b:w.b});LS.set('ast.wo',mine);fillWoSel();
+  sortR();paintRides();toast(n?`Ripristinate ${n} attività`:'Nessuna attività nuova nel backup')}catch(er){toast('File di backup non valido')}});
 function tcx(r){const st=r.start,iso=t=>new Date(t).toISOString();let tp='';
   r.s.forEach((x,i)=>{const[p,c,hr,v,d,alt,lat,lon]=x;tp+=`<Trackpoint><Time>${iso(st+i*1000)}</Time>${lat!=null?`<Position><LatitudeDegrees>${lat}</LatitudeDegrees><LongitudeDegrees>${lon}</LongitudeDegrees></Position>`:''}<AltitudeMeters>${alt}</AltitudeMeters><DistanceMeters>${d}</DistanceMeters>${hr?`<HeartRateBpm><Value>${hr}</Value></HeartRateBpm>`:''}<Cadence>${Math.min(254,c)}</Cadence><Extensions><ns3:TPX><ns3:Speed>${v}</ns3:Speed><ns3:Watts>${p}</ns3:Watts></ns3:TPX></Extensions></Trackpoint>\n`});
   return`<?xml version="1.0" encoding="UTF-8"?>\n<TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2" xmlns:ns3="http://www.garmin.com/xmlschemas/ActivityExtension/v2"><Activities><Activity Sport="Biking"><Id>${iso(st)}</Id><Lap StartTime="${iso(st)}"><TotalTimeSeconds>${r.dur}</TotalTimeSeconds><DistanceMeters>${r.dist}</DistanceMeters><Calories>${r.kj}</Calories><Intensity>Active</Intensity><TriggerMethod>Manual</TriggerMethod><Track>\n${tp}</Track></Lap><Notes>${esc(r.name)}</Notes><Creator xsi:type="Device_t" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><Name>Alexardi Smart Training</Name></Creator></Activity></Activities></TrainingCenterDatabase>`}
-async function download(name,text){try{if(window.claude&&window.claude.use){const dl=await window.claude.use('downloads');if(dl){await dl.save({filename:name,data:text});return}}
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'application/vnd.garmin.tcx+xml'}));a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}catch(e){toast('Download non riuscito')}}
-$('#rides').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.x){const r=rides.find(x=>x.id===b.dataset.x);if(r)download(`${new Date(r.start).toISOString().slice(0,10)} ${r.name.replace(/[^\w\- àèéìòù]/gi,'')}.tcx`,tcx(r))}
-  if(b.dataset.del){if(b.dataset.ok){const i=rides.findIndex(x=>x.id===b.dataset.del);if(i>=0){rides.splice(i,1);storeRides();paintRides();toast('Uscita eliminata')}}else{b.dataset.ok=1;b.textContent='Conferma';setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;b.textContent='Elimina'}},3000)}}});
+async function download(name,text,type){try{if(window.claude&&window.claude.use){const dl=await window.claude.use('downloads');if(dl){await dl.save({filename:name,data:text});return}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:type||'application/vnd.garmin.tcx+xml'}));a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}catch(e){toast('Download non riuscito')}}
 
 /* ---------- UI: modalità e controlli ---------- */
 function setMode(m){S.mode=m;saveS();$$('.modes button').forEach(b=>b.setAttribute('aria-selected',b.dataset.m===m));['grade','erg','wo','climb'].forEach(k=>$('#p-'+k).hidden=k!==m);
@@ -616,8 +690,8 @@ document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea,sele
 
 
 /* ---------- pagine ---------- */
-const VIEWS=['pedala','allenamenti','uscite','impostazioni'];
-function route(){const h=location.hash.slice(1),v=VIEWS.includes(h)?h:'pedala';$$('[data-view]').forEach(x=>x.hidden=x.dataset.view!==v);$$('.views a').forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+v?'page':'false'));if(v==='pedala'){drawProf();drawLive()}if(v==='allenamenti')paintLib()}
+const VIEWS=['pedala','allenamenti','attivita','impostazioni'];
+function route(){let h=location.hash.slice(1);if(h==='uscite')h='attivita';const v=VIEWS.includes(h)?h:'pedala';$$('[data-view]').forEach(x=>x.hidden=x.dataset.view!==v);$$('.views a').forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+v?'page':'false'));if(v==='pedala'){drawProf();drawLive()}if(v==='allenamenti')paintLib();if(v==='attivita'&&!curAct)paintRides()}
 addEventListener('hashchange',route);
 
 /* ---------- libreria e creazione allenamenti ---------- */
@@ -671,7 +745,7 @@ $('#bSave').addEventListener('click',()=>{const n=$('#bName').value.trim(),t=bTe
 $('#bNew').addEventListener('click',()=>openB(null,false));
 
 /* ---------- avvio ---------- */
-fillWoSel();loadWo(S.wo);eChips();paintG();paintE();setMode(S.mode);paintRides();paintStats();goBtn();route();
+fillWoSel();loadWo(S.wo);eChips();paintG();paintE();setMode(S.mode);paintStats();goBtn();route();loadActs();
 if(!navigator.bluetooth||inFrame&&document.featurePolicy&&!document.featurePolicy.allowsFeature('bluetooth'))btBlockedMsg();
 const rec=LS.get('ast.cur',null);
 if(rec&&rec.t>30){R=rec;state='pause';goBtn();paintStats();banner(`<b>Uscita non salvata trovata</b> (${fT(rec.t)}, ${f2(rec.dist/1000)} km). Premi Riprendi per continuare o Termina e salva per archiviarla.`)}
