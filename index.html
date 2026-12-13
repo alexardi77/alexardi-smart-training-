@@ -173,6 +173,12 @@ td button{min-height:38px;padding:0 10px;font-weight:500}
 .res table td,.res table th{padding:7px 8px}
 @media(max-width:900px){.tform{grid-template-columns:repeat(3,minmax(0,1fr))}.ttiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.tform{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.pm{display:grid;grid-template-columns:84px minmax(0,1fr) 84px;align-items:center;gap:12px;background:var(--card);border-radius:18px;padding:14px}
+.pm button{min-height:84px;border-radius:16px;font-size:52px;font-weight:600;line-height:1;background:var(--bg);touch-action:manipulation}
+.pm button:active{background:var(--pink);color:#fff;border-color:var(--pink)}
+.pmv{text-align:center;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:clamp(56px,6.5vw,110px);line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pmv u{text-decoration:none;font-size:.35em;color:var(--mut);margin-left:6px}
+@media(max-width:600px){.pm{grid-template-columns:72px minmax(0,1fr) 72px}.pm button{min-height:72px;font-size:40px}}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:500;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;z-index:20}
 #toast.show{opacity:1}
 @media(max-width:980px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}.tile.big{grid-column:1/-1}.stats{grid-template-columns:repeat(4,minmax(0,1fr))}.cols{grid-template-columns:minmax(0,1fr)}}
@@ -232,14 +238,13 @@ td button{min-height:38px;padding:0 10px;font-weight:500}
     <div>
       <div class="pane" id="p-grade">
         <p class="mut" style="margin:0">Il rullo simula una strada con la pendenza scelta: cambi tu rapporto e cadenza come fuori.</p>
-        <div class="stepper"><button data-g="-1">−1</button><button data-g="-0.5">−0,5</button><div class="big2"><span id="gV">0,0</span><u>%</u></div><button data-g="0.5">+0,5</button><button data-g="1">+1</button></div>
-        <div class="chips" id="gChips"></div>
+        <div class="pm"><button data-g="-0.5" aria-label="Diminuisci pendenza">−</button><div class="pmv"><span id="gV">0,0</span><u>%</u></div><button data-g="0.5" aria-label="Aumenta pendenza">+</button></div>
+        <p class="mut small" style="margin:0;text-align:center">Da 0% a 15%, a passi di 0,5%</p>
       </div>
       <div class="pane" id="p-erg" hidden>
         <p class="mut" style="margin:0">Il rullo tiene i watt fissi qualunque sia la cadenza o il rapporto.</p>
-        <div class="stepper"><button data-w="-10">−10</button><button data-w="-1">−1</button><div class="big2"><span id="eV">150</span><u>W</u></div><button data-w="1">+1</button><button data-w="10">+10</button></div>
-        <div class="mut small" id="ePct"></div>
-        <div class="chips" id="eChips"></div>
+        <div class="pm"><button data-w="-5" aria-label="Diminuisci watt">−</button><div class="pmv"><span id="eV">100</span><u>W</u></div><button data-w="5" aria-label="Aumenta watt">+</button></div>
+        <p class="mut small" style="margin:0;text-align:center"><span id="ePct"></span> · da 50 a 800 W, a passi di 5 W</p>
       </div>
       <div class="pane" id="p-wo" hidden>
         <div class="row"><select id="woSel" aria-label="Allenamento" style="flex:1"></select><label class="row small"><input type="file" id="woFile" accept=".zwo,.erg,.mrc,.txt" hidden><button id="woImp" type="button">Importa .zwo/.erg/.mrc</button></label></div>
@@ -393,6 +398,7 @@ const banner=html=>{$('#bannerTx').innerHTML=html;$('#banner').hidden=!html};
 
 /* ---------- impostazioni ---------- */
 const S=Object.assign({ftp:220,kg:75,bike:9,diff:60,maxg:14,desc:50,sm:150,seg:100,mode:'grade',erg:150,grade:0,wo:'p0'},LS.get('ast.set',{}));
+S.erg=100;S.grade=0;
 const saveS=()=>LS.set('ast.set',S);
 
 /* ---------- zone ---------- */
@@ -708,15 +714,12 @@ function setMode(m){S.mode=m;saveS();$$('.modes button').forEach(b=>b.setAttribu
   if(m==='climb'&&!CL.raw)loadClimb(sampleClimb());drawProf();paintWo();paintClimb();control();paint()}
 $$('.modes button').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.m)));
 const paintG=()=>{$('#gV').textContent=f1(S.grade)};
-const paintE=()=>{$('#eV').textContent=S.erg;$('#ePct').textContent=Math.round(S.erg/S.ftp*100)+'% della FTP · '+zone(S.erg)[2]};
-const adjG=d=>{S.grade=clamp(Math.round((S.grade+d)*10)/10,-10,20);saveS();paintG();control();paint()};
-const adjE=d=>{S.erg=clamp(S.erg+d,30,1200);saveS();paintE();control();paint()};
+const paintE=()=>{$('#eV').textContent=S.erg;$('#ePct').textContent=Math.round(S.erg/S.ftp*100)+'% della FTP, '+zone(S.erg)[2]};
+const adjG=d=>{S.grade=clamp(Math.round((S.grade+d)*10)/10,0,15);saveS();paintG();control();paint()};
+const adjE=d=>{S.erg=clamp(Math.round((S.erg+d)/5)*5,50,800);saveS();paintE();control();paint()};
 $$('[data-g]').forEach(b=>b.addEventListener('click',()=>adjG(+b.dataset.g)));
 $$('[data-w]').forEach(b=>b.addEventListener('click',()=>adjE(+b.dataset.w)));
-$('#gChips').innerHTML=[-2,0,2,4,6,8,10,12].map(g=>`<button data-gs="${g}">${g}%</button>`).join('');
-$('#gChips').addEventListener('click',e=>{const b=e.target.closest('button');if(b){S.grade=+b.dataset.gs;adjG(0)}});
-function eChips(){$('#eChips').innerHTML=[50,65,75,88,95,100,105,115].map(p=>`<button data-ep="${p}">${p}% · ${Math.round(S.ftp*p/100)} W</button>`).join('')}
-$('#eChips').addEventListener('click',e=>{const b=e.target.closest('button');if(b){S.erg=Math.round(S.ftp*b.dataset.ep/100);adjE(0)}});
+function eChips(){}
 $('#woSel').addEventListener('change',e=>loadWo(e.target.value));
 $('#woM').addEventListener('click',()=>{W.int=clamp(W.int-5,50,150);paintWo();drawProf();control()});
 $('#woP').addEventListener('click',()=>{W.int=clamp(W.int+5,50,150);paintWo();drawProf();control()});
