@@ -301,6 +301,11 @@ td button{min-height:38px;padding:0 10px;font-weight:500}
     <label>Peso ciclista (kg)<input type="number" id="sKg" min="30" max="200" step="0.5" inputmode="decimal"></label>
     <label>Peso bici (kg)<input type="number" id="sBike" min="4" max="30" step="0.5" inputmode="decimal"></label>
   </div>
+  <details class="help" id="diag"><summary>Diagnostica Bluetooth</summary>
+    <p class="mut small">Se il rullo non si collega, qui vedi ogni passaggio. Premi Copia e incolla il testo nella chat con Claude.</p>
+    <div class="row"><button id="bAll">Cerca tutti i dispositivi Bluetooth</button><button id="bLogCp">Copia</button></div>
+    <pre id="btLog" style="background:var(--card);border-radius:10px;padding:10px;font-size:13px;max-height:260px;white-space:pre-wrap">—</pre>
+  </details>
   <div class="help">
     <h3 style="font-size:24px">Come si usa</h3>
     <ol>
@@ -370,24 +375,28 @@ function btBlockedMsg(){banner(inFrame?'<b>Il Bluetooth è bloccato in questa fi
 function btOk(){if(!navigator.bluetooth){btBlockedMsg();return false}
   try{if(document.featurePolicy&&!document.featurePolicy.allowsFeature('bluetooth')){btBlockedMsg();return false}}catch(e){}
   return true}
-function btErr(e,k){if(e&&e.name==='NotFoundError'){setDev(k,'','Tocca per collegare');return}
+const blog=[];function bl(m){const t=new Date();blog.push(t.toLocaleTimeString('it-IT')+' '+m);if(blog.length>200)blog.shift();const el=$('#btLog');if(el)el.textContent=blog.join('\n')}
+bl('Browser: '+navigator.userAgent);bl('Web Bluetooth: '+(navigator.bluetooth?'presente':'ASSENTE')+(inFrame?' (dentro una cornice)':''));
+const eTx=e=>(e&&e.name?e.name+': ':'')+(e&&e.message||e);
+function btErr(e,k){bl((k==='Tr'?'Rullo':'Fascia')+' errore → '+eTx(e));if(e&&e.name==='NotFoundError'){setDev(k,'','Tocca per collegare');return}
   if(e&&e.name==='SecurityError'){btBlockedMsg();setDev(k,'','Bluetooth bloccato');return}
-  setDev(k,'','Errore: tocca per riprovare');toast('Collegamento non riuscito: '+(e&&e.message||e))}
+  setDev(k,'','Errore: tocca per riprovare');toast('Collegamento non riuscito: '+(e&&e.message||e)+' · dettagli in Impostazioni → Diagnostica')}
 
-async function pickTrainer(){if(!btOk())return;
-  try{setDev('Tr','busy','Scegli il rullo…');
-    const dev=await navigator.bluetooth.requestDevice({filters:[{services:[FTMS]},{services:[CPS]},{namePrefix:'KICKR'}],optionalServices:[FTMS,CPS,0x180a,0x180f]});
-    T.dev=dev;T.tries=0;dev.addEventListener('gattserverdisconnected',()=>lost('Tr',T,setupTrainer));
+async function pickTrainer(all){if(!btOk())return;
+  try{setDev('Tr','busy','Scegli il rullo…');bl('Apro la scelta del rullo'+(all?' (tutti i dispositivi)':''));
+    const opt=[FTMS,CPS,0x180a,0x180f,0x1816];
+    const dev=await navigator.bluetooth.requestDevice(all?{acceptAllDevices:true,optionalServices:opt}:{filters:[{services:[FTMS]},{services:[CPS]},{namePrefix:'KICKR'},{namePrefix:'Wahoo'}],optionalServices:opt});
+    bl('Scelto: '+(dev.name||'(senza nome)'));T.dev=dev;T.tries=0;dev.addEventListener('gattserverdisconnected',()=>lost('Tr',T,setupTrainer));
     await setupTrainer();
   }catch(e){btErr(e,'Tr')}}
 async function setupTrainer(){const dev=T.dev;setDev('Tr','busy','Collegamento…');
-  const srv=await dev.gatt.connect();T.kind=null;T.ctrl=null;T.sim=false;L.ibdP=L.ibdC=false;
-  let ftms=null,cps=null;try{ftms=await srv.getPrimaryService(FTMS)}catch(e){}try{cps=await srv.getPrimaryService(CPS)}catch(e){}
-  if(ftms){const d=await ftms.getCharacteristic(IBD);d.addEventListener('characteristicvaluechanged',e=>parseIBD(e.target.value));await d.startNotifications();
-    try{const c=await ftms.getCharacteristic(FCP);c.addEventListener('characteristicvaluechanged',e=>ctrlResp(e.target.value));await c.startNotifications();T.ctrl=c;T.kind='ftms';gw(c,[0x00]);gw(c,[0x07])}catch(e){console.warn(e)}}
-  if(cps){const m=await cps.getCharacteristic(CPM);m.addEventListener('characteristicvaluechanged',e=>parseCPM(e.target.value));await m.startNotifications();
-    if(!T.kind){try{const w=await cps.getCharacteristic(WAH);w.addEventListener('characteristicvaluechanged',()=>{});await w.startNotifications();T.ctrl=w;T.kind='wahoo';gw(w,[0x20,0xee,0xfc])}catch(e){T.kind='cp'}}}
-  if(!ftms&&!cps)throw new Error('Il dispositivo non espone dati di potenza');
+  bl('Connessione GATT…');const srv=await dev.gatt.connect();bl('Connesso');T.kind=null;T.ctrl=null;T.sim=false;L.ibdP=L.ibdC=false;
+  let ftms=null,cps=null,data=false;try{ftms=await srv.getPrimaryService(FTMS);bl('Servizio FTMS trovato')}catch(e){bl('FTMS assente: '+eTx(e))}try{cps=await srv.getPrimaryService(CPS);bl('Servizio Cycling Power trovato')}catch(e){bl('Cycling Power assente: '+eTx(e))}
+  if(ftms){try{const d=await ftms.getCharacteristic(IBD);d.addEventListener('characteristicvaluechanged',e=>parseIBD(e.target.value));await d.startNotifications();data=true;bl('Dati FTMS attivi')}catch(e){bl('Dati FTMS non attivi: '+eTx(e))}
+    try{const c=await ftms.getCharacteristic(FCP);c.addEventListener('characteristicvaluechanged',e=>ctrlResp(e.target.value));await c.startNotifications();T.ctrl=c;T.kind='ftms';gw(c,[0x00]);gw(c,[0x07]);bl('Controllo FTMS attivo (ERG e pendenza)')}catch(e){bl('Controllo FTMS non attivo: '+eTx(e))}}
+  if(cps){try{const m=await cps.getCharacteristic(CPM);m.addEventListener('characteristicvaluechanged',e=>parseCPM(e.target.value));await m.startNotifications();data=true;bl('Dati di potenza attivi')}catch(e){bl('Dati di potenza non attivi: '+eTx(e))}
+    if(!T.kind){try{const w=await cps.getCharacteristic(WAH);w.addEventListener('characteristicvaluechanged',()=>{});await w.startNotifications();T.ctrl=w;T.kind='wahoo';gw(w,[0x20,0xee,0xfc]);bl('Controllo Wahoo attivo')}catch(e){T.kind='cp';bl('Controllo Wahoo assente: '+eTx(e))}}}
+  if(!data){try{dev.gatt.disconnect()}catch(e){}throw new Error('Il dispositivo non invia dati di potenza: è il rullo giusto?')}
   const nm=dev.name||'Rullo';setDev('Tr','on',nm+(T.kind==='ftms'?' · FTMS':T.kind==='wahoo'?' · Wahoo':' · solo lettura'));
   if(T.kind==='cp')toast('Il rullo invia i dati ma non accetta comandi: aggiorna il firmware con l\'app Wahoo');
   stopDemo();C.ts=0}
@@ -399,7 +408,7 @@ async function pickHR(){if(!btOk())return;
 async function setupHR(){setDev('Hr','busy','Collegamento…');const srv=await H.dev.gatt.connect();const s=await srv.getPrimaryService(HRS);const c=await s.getCharacteristic(HRM);
   c.addEventListener('characteristicvaluechanged',e=>{const v=e.target.value,f=v.getUint8(0);L.hr=f&1?v.getUint16(1,true):v.getUint8(1);L.hrT=now();paint()});await c.startNotifications();
   setDev('Hr','on',H.dev.name||'Fascia cardio')}
-async function lost(k,o,setup){if(k==='Tr'){T.kind=null;T.ctrl=null}
+async function lost(k,o,setup){bl((k==='Tr'?'Rullo':'Fascia')+' disconnesso');if(k==='Tr'){T.kind=null;T.ctrl=null}
   if(o.manual||o.tries>=4){setDev(k,'','Disconnesso: tocca per ricollegare');return}
   o.tries++;setDev(k,'busy','Riconnessione…');
   setTimeout(async()=>{try{await setup();o.tries=0;toast((k==='Tr'?'Rullo':'Fascia')+' ricollegato')}catch(e){lost(k,o,setup)}},1500*o.tries)}
@@ -681,6 +690,8 @@ for(const[id,k]of[['sFtp','ftp'],['sKg','kg'],['sBike','bike']]){const el=$('#'+
 $('#bTr').addEventListener('click',()=>{if(T.dev&&T.dev.gatt.connected){T.manual=true;T.dev.gatt.disconnect();setDev('Tr','','Scollegato: tocca per ricollegare')}else{T.manual=false;pickTrainer()}});
 $('#bHr').addEventListener('click',()=>{if(H.dev&&H.dev.gatt.connected){H.manual=true;H.dev.gatt.disconnect();setDev('Hr','','Scollegata: tocca per ricollegare')}else{H.manual=false;pickHR()}});
 $('#bDemo').addEventListener('click',startDemo);
+$('#bAll').addEventListener('click',()=>{T.manual=false;pickTrainer(true)});
+$('#bLogCp').addEventListener('click',()=>{try{navigator.clipboard.writeText(blog.join('\n')).then(()=>toast('Copiato'),()=>toast('Copia non riuscita: seleziona il testo a mano'))}catch(e){toast('Copia non riuscita: seleziona il testo a mano')}});
 $('#bGo').addEventListener('click',toggle);$('#bEnd').addEventListener('click',ending);
 $('#dlgOk').addEventListener('click',()=>finish(true));$('#dlgNo').addEventListener('click',()=>{if($('#dlgNo').dataset.ok)finish(false);else{$('#dlgNo').dataset.ok=1;$('#dlgNo').textContent='Sicuro? Scarta'}});
 $('#dlgBack').addEventListener('click',()=>{$('#dlg').hidden=true;delete $('#dlgNo').dataset.ok;$('#dlgNo').textContent='Scarta';state='run';goBtn()});
