@@ -164,7 +164,7 @@ td button{min-height:38px;padding:0 10px;font-weight:500}
 .zrow .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .dcols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;margin-top:18px}
 @media(max-width:780px){.aitem{grid-template-columns:6.5em minmax(0,1fr) 5em 5em}.aitem .v.x{display:none}.tots{grid-template-columns:minmax(0,1fr)}.dcols{grid-template-columns:minmax(0,1fr)}}
-.tform{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.tform{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px;margin-bottom:14px}
 .tform label{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:15px}
 .ttiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 .res{margin-top:22px;background:var(--card);border-radius:16px;padding:18px}
@@ -172,7 +172,7 @@ td button{min-height:38px;padding:0 10px;font-weight:500}
 .res .big u{text-decoration:none;font-size:.35em;color:var(--mut);margin-left:6px}
 .res table td,.res table th{padding:7px 8px}
 @media(max-width:900px){.tform{grid-template-columns:repeat(3,minmax(0,1fr))}.ttiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:600px){.tform{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.tform{grid-template-columns:repeat(2,minmax(0,1fr))}.ttiles .tile:last-child{grid-column:auto}}
 .pm{display:grid;grid-template-columns:84px minmax(0,1fr) 84px;align-items:center;gap:12px;background:var(--card);border-radius:18px;padding:14px}
 .pm button{min-height:84px;border-radius:16px;font-size:52px;font-weight:600;line-height:1;background:var(--bg);touch-action:manipulation}
 .pm button:active{background:var(--pink);color:#fff;border-color:var(--pink)}
@@ -318,6 +318,7 @@ td button{min-height:38px;padding:0 10px;font-weight:500}
     <label>Peso (kg)<input type="number" id="tPeso" min="30" max="200" step="0.5" inputmode="decimal"></label>
     <label>Altezza (cm)<input type="number" id="tAlt" min="120" max="220" inputmode="numeric"></label>
     <label>Watt di partenza<input type="number" id="tStart" min="40" max="400" step="5" inputmode="numeric"></label>
+    <label>FTP obiettivo<input type="number" id="tObj" min="80" max="600" step="5" inputmode="numeric"></label>
   </div>
   <div class="ttiles">
     <div class="tile"><label>WATT</label><div class="num"><span id="tW">0</span><u>W</u></div><div class="sub" id="tWs">Obiettivo —</div></div>
@@ -326,7 +327,7 @@ td button{min-height:38px;padding:0 10px;font-weight:500}
     <div class="tile"><label>TIME LAP</label><div class="num"><span id="tL">1:00</span></div><div class="sub" id="tLs">Al prossimo +10 W</div></div>
   </div>
   <div class="fig" style="min-height:300px;margin-top:14px"><svg id="tChart" role="img" aria-label="Rampa di potenza del test"></svg></div>
-  <div class="figcap"><span><span class="leg"><i style="background:var(--ink);height:3px"></i>Rampa obiettivo</span><span class="leg"><i style="background:var(--pink)"></i>Potenza reale (colore = zona)</span><span class="leg"><i style="background:#d6332b;height:3px"></i>Battito</span></span><span id="tCap"></span></div>
+  <div class="figcap"><span id="tLeg"></span><span id="tCap"></span></div>
   <div class="ride"><button class="go" id="tGo">AVVIA</button><button id="tEnd" disabled>TERMINA</button><span class="hint" id="tHint">Collega il rullo (o usa Prova) e premi AVVIA.</span></div>
   <div id="tRes"></div>
   <div id="tHist"></div>
@@ -808,10 +809,10 @@ $('#bNew').addEventListener('click',()=>openB(null,false));
 
 
 /* ---------- test FTP a rampa ---------- */
-const PR=Object.assign({nome:'',cogn:'',eta:'',alt:'',start:100},LS.get('ast.prof',{}));
+const PR=Object.assign({nome:'',cogn:'',eta:'',alt:'',start:100,obj:''},LS.get('ast.prof',{}));if(!PR.obj)PR.obj=S.ftp;
 const TST={run:false,t:0,s:[],start:100,low:0,res:null};
 const tTarget=()=>Math.round(TST.start+10*TST.t/60);
-for(const[id,k]of[['tNome','nome'],['tCogn','cogn'],['tEta','eta'],['tAlt','alt'],['tStart','start']]){const el=$('#'+id);el.value=PR[k];el.addEventListener('change',()=>{PR[k]=el.type==='number'?(el.value===''?'':+el.value):el.value.trim();LS.set('ast.prof',PR);if(k==='start'&&!TST.run)paintTest()})}
+for(const[id,k]of[['tNome','nome'],['tCogn','cogn'],['tEta','eta'],['tAlt','alt'],['tStart','start'],['tObj','obj']]){const el=$('#'+id);el.value=PR[k];el.addEventListener('change',()=>{PR[k]=el.type==='number'?(el.value===''?'':+el.value):el.value.trim();LS.set('ast.prof',PR);if(!TST.run)paintTest();else drawTest()})}
 $('#tPeso').value=S.kg;$('#tPeso').addEventListener('change',()=>{const v=parseFloat($('#tPeso').value);if(v>0){S.kg=v;saveS();$('#sKg').value=v}else $('#tPeso').value=S.kg});
 function tStart(){if(TST.run)return;const st=+$('#tStart').value;if(!(st>=40&&st<=400)){toast('Inserisci i watt di partenza (tra 40 e 400)');$('#tStart').focus();return}
   if(!canCtrl()&&!demo){toast('Collega il rullo o attiva Prova prima di avviare');return}
@@ -826,13 +827,13 @@ function tEnd(){if(!TST.run)return;TST.run=false;$('#tGo').disabled=false;$('#tE
 function tCalc(){const s=TST.s;if(s.length<60){toast('Test troppo breve per calcolare la FTP (serve almeno 1 minuto)');return null}
   const hasP=s.some(x=>x[1]>0),pw=s.map(x=>hasP?x[1]:x[0]);let w=0,best=0;for(let i=0;i<pw.length;i++){w+=pw[i];if(i>=60)w-=pw[i-60];if(i>=59)best=Math.max(best,w)}
   const b1=Math.round(best/60),ftp=Math.round(b1*.75),hmax=s.reduce((a,x)=>Math.max(a,x[2]),0),kg=S.kg;
-  return{id:'t'+Date.now(),date:Date.now(),nome:PR.nome,cogn:PR.cogn,eta:PR.eta,kg,alt:PR.alt,start:TST.start,dur:s.length,b1,ftp,wkg:kg?Math.round(ftp/kg*100)/100:0,hmax,peak:Math.max(...pw),src:hasP?'potenza misurata':'rampa obiettivo'}}
+  return{id:'t'+Date.now(),date:Date.now(),obj:tObj(),nome:PR.nome,cogn:PR.cogn,eta:PR.eta,kg,alt:PR.alt,start:TST.start,dur:s.length,b1,ftp,wkg:kg?Math.round(ftp/kg*100)/100:0,hmax,peak:Math.max(...pw),src:hasP?'potenza misurata':'rampa obiettivo'}}
 const CZ=[['Z1','Recupero attivo',0,55],['Z2','Resistenza (fondo)',56,75],['Z3','Tempo',76,90],['Z4','Soglia',91,105],['Z5','VO2max',106,120],['Z6','Capacità anaerobica',121,150],['Z7','Neuromuscolare',151,null]];
 const HZ=[['Z1','Recupero',50,60],['Z2','Fondo',60,70],['Z3','Aerobico',70,80],['Z4','Soglia',80,90],['Z5','Massimale',90,100]];
 function paintRes(r){if(!r){$('#tRes').innerHTML='';return}const who=[r.nome,r.cogn].filter(Boolean).join(' '),hm=r.hmax||(r.eta?220-r.eta:0);
   $('#tRes').innerHTML=`<div class="res"><div class="row" style="justify-content:space-between;align-items:flex-end"><div><div class="mut">Risultato${who?' di '+esc(who):''} · ${new Date(r.date).toLocaleDateString('it-IT')}</div><div class="big">${r.ftp}<u>W FTP</u></div></div>
   <div class="row"><button class="go" id="tUse">Usa ${r.ftp} W come mia FTP</button></div></div>
-  <div class="dgrid">${[['W/kg',r.wkg?String(r.wkg).replace('.',','):'–'],['Miglior minuto',r.b1+' W'],['Picco',r.peak+' W'],['Durata test',fT(r.dur)],['Partenza',r.start+' W'],['FC max nel test',r.hmax?r.hmax+' bpm':'–']].map(([k,v])=>`<div><span>${k}</span><b>${v}</b></div>`).join('')}</div>
+  <div class="dgrid">${[['W/kg',r.wkg?String(r.wkg).replace('.',','):'–'],['Miglior minuto',r.b1+' W'],['Picco',r.peak+' W'],['Durata test',fT(r.dur)],['Partenza',r.start+' W'],['FTP obiettivo',r.obj?r.obj+' W':'–'],['FC max nel test',r.hmax?r.hmax+' bpm':'–']].map(([k,v])=>`<div><span>${k}</span><b>${v}</b></div>`).join('')}</div>
   <p class="mut small">Regola del ramp test: FTP = 75% della miglior potenza media su 1 minuto (calcolata sulla ${r.src}).</p>
   <div class="dcols"><div><h3 style="font-size:24px;margin-bottom:6px">Zone di potenza</h3><table><thead><tr><th>Zona</th><th></th><th class="n">% FTP</th><th class="n">Watt</th></tr></thead><tbody>${CZ.map(z=>`<tr><td><b>${z[0]}</b></td><td>${z[1]}</td><td class="n">${z[3]?z[2]+'–'+z[3]:'>'+(z[2]-1)}%</td><td class="n">${z[3]?Math.round(r.ftp*z[2]/100)+'–'+Math.round(r.ftp*z[3]/100):'>'+Math.round(r.ftp*1.5)} W</td></tr>`).join('')}</tbody></table></div>
   <div><h3 style="font-size:24px;margin-bottom:6px">Zone di battito</h3>${hm?`<table><thead><tr><th>Zona</th><th></th><th class="n">% FC max</th><th class="n">bpm</th></tr></thead><tbody>${HZ.map(z=>`<tr><td><b>${z[0]}</b></td><td>${z[1]}</td><td class="n">${z[2]}–${z[3]}%</td><td class="n">${Math.round(hm*z[2]/100)}–${Math.round(hm*z[3]/100)}</td></tr>`).join('')}</tbody></table><p class="mut small">Calcolate su FC max ${hm} bpm ${r.hmax?'raggiunta nel test (la vera FC max può essere un po\' più alta)':'stimata dall\'età (220 − età)'}.</p>`:'<p class="mut">Collega la fascia cardio o inserisci l\'età per avere le zone di battito.</p>'}</div></div></div>`;
@@ -841,15 +842,24 @@ function paintTHist(){const h=LS.get('ast.tests',[]);$('#tHist').innerHTML=h.len
 function paintTest(){if($('[data-view=test]').hidden)return;const c=cur(),tg=TST.run?tTarget():(+$('#tStart').value||PR.start);
   $('#tW').textContent=Math.round(c.p);$('#tWs').textContent='Obiettivo '+tg+' W';$('#tB').textContent=c.hr?Math.round(c.hr):'–';$('#tBs').textContent=c.hr?'':'Collega la fascia';
   $('#tT').textContent=fT(TST.t);$('#tL').textContent=fT(60-TST.t%60);$('#tLs').textContent='Poi '+(Math.floor(TST.t/60)*10+TST.start+10)+' W';drawTest()}
-function drawTest(){const sv=$('#tChart');const W=sv.clientWidth,H=sv.clientHeight;if(!W)return;const st=TST.run||TST.s.length?TST.start:(+$('#tStart').value||PR.start);
-  const span=Math.max(1200,Math.ceil((TST.t+120)/300)*300),pmax=Math.max(st+10*span/60,...TST.s.map(x=>x[1]))*1.08,pad=26,X=t=>t/span*W,Y=w=>H-pad-w/pmax*(H-pad-12);let h='';
-  for(let w=100;w<pmax;w+=100)h+=`<line x1="0" x2="${W}" y1="${Y(w)}" y2="${Y(w)}" stroke="var(--line)"/><text x="6" y="${Y(w)-4}" font-size="13" fill="var(--mut)">${w} W</text>`;
-  const bw=Math.max(1,W/span);h+=TST.s.map((x,i)=>x[1]?`<rect x="${X(i).toFixed(1)}" y="${Y(x[1]).toFixed(1)}" width="${(bw+.3).toFixed(1)}" height="${(H-pad-Y(x[1])).toFixed(1)}" fill="${zone(x[1])[3]}" opacity=".85"/>`:'').join('');
-  h+=`<line x1="0" y1="${Y(st)}" x2="${W}" y2="${Y(st+10*span/60)}" stroke="var(--ink)" stroke-width="2.5" stroke-dasharray="${TST.run?'0':'6 5'}"/>`;
-  const hp=TST.s.map((x,i)=>x[2]?`${X(i).toFixed(1)},${(H-pad-(x[2]-50)/150*(H-pad-12)).toFixed(1)}`:'').filter(Boolean);if(hp.length>1)h+=`<polyline points="${hp.join(' ')}" fill="none" stroke="#d6332b" stroke-width="2"/>`;
-  if(TST.t){const px=X(TST.t);h+=`<line x1="${px}" x2="${px}" y1="8" y2="${H-pad}" stroke="var(--pink)" stroke-width="2"/><circle cx="${px}" cy="${Y(tTarget())}" r="6" fill="var(--pink)" stroke="#fff" stroke-width="2"/>`}
+const TZC=[[0,'Z1','#8d97a3'],[.56,'Z2','#2f6fc4'],[.76,'Z3','#2f9e5b'],[.91,'Z4','#ec7a1c'],[1.06,'Z5','#d6332b'],[1.21,'Z6','#7a1530']];
+const tObj=()=>{const v=+$('#tObj').value;return v>=80?v:S.ftp};
+const tZone=w=>{const r=w/tObj();let z=TZC[0];for(const x of TZC)if(r>=x[0])z=x;return z};
+const CYC='<g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="-9" cy="10" r="6"/><circle cx="11" cy="10" r="6"/><path d="M-9 10 L-2 -1 L8 -1 L11 10 M-2 -1 L2 10 L-9 10 M8 -1 L6 -5 M2 10 L8 -1"/><path d="M-1 -10 L5 -4 L1 3"/></g><circle cx="-2" cy="-14" r="3.4" fill="currentColor"/>';
+function drawTest(){const sv=$('#tChart');const W=sv.clientWidth,H=sv.clientHeight;if(!W)return;const st=TST.run||TST.s.length?TST.start:(+$('#tStart').value||PR.start),obj=tObj();
+  const tEndPlan=Math.max(600,Math.ceil((obj/.75*1.12-st)/10)*60);const span=Math.max(tEndPlan,Math.ceil((TST.t+120)/60)*60);
+  const pmax=Math.max(st+10*span/60,...TST.s.map(x=>x[1]))*1.06,top=44,pad=26,X=t=>t/span*W,Y=w=>H-pad-w/pmax*(H-pad-top);let h='';
+  for(let w=100;w<pmax;w+=100)h+=`<line x1="0" x2="${W}" y1="${Y(w)}" y2="${Y(w)}" stroke="var(--line)"/>`;
+  let laps='';for(let m=0;m*60<span;m++){const t0=m*60,t1=Math.min(span,t0+60),a=st+10*t0/60,b=st+10*t1/60;laps+=`<polygon points="${X(t0).toFixed(1)},${H-pad} ${X(t0).toFixed(1)},${Y(a).toFixed(1)} ${X(t1).toFixed(1)},${Y(b).toFixed(1)} ${X(t1).toFixed(1)},${H-pad}" fill="${tZone((a+b)/2)[2]}" stroke="var(--card)" stroke-width="1"/>`}
+  const px=X(TST.t);h+=`<defs><clipPath id="tDone"><rect x="0" y="0" width="${px}" height="${H}"/></clipPath><clipPath id="tTodo"><rect x="${px}" y="0" width="${W}" height="${H}"/></clipPath></defs><g clip-path="url(#tTodo)">${laps}</g><g clip-path="url(#tDone)" opacity=".28">${laps}</g>`;
+  for(let w=100;w<pmax;w+=100)h+=`<text x="6" y="${Y(w)-4}" font-size="13" fill="var(--mut)">${w} W</text>`;
+  const fy=Y(obj);h+=`<line x1="0" x2="${W}" y1="${fy}" y2="${fy}" stroke="var(--ink)" stroke-dasharray="5 5" opacity=".6"/><text x="${W-6}" y="${fy-5}" font-size="13" font-weight="600" text-anchor="end" fill="var(--ink)" stroke="var(--card)" stroke-width="4" paint-order="stroke">FTP obiettivo ${obj} W</text>`;
+  const pp=TST.s.map((x,i)=>x[1]?`${X(i+.5).toFixed(1)},${Y(x[1]).toFixed(1)}`:'').filter(Boolean);if(pp.length>1)h+=`<polyline points="${pp.join(' ')}" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
+  const hp=TST.s.map((x,i)=>x[2]?`${X(i).toFixed(1)},${(H-pad-(x[2]-50)/150*(H-pad-top)).toFixed(1)}`:'').filter(Boolean);if(hp.length>1)h+=`<polyline points="${hp.join(' ')}" fill="none" stroke="#d6332b" stroke-width="2"/>`;
+  const cx=clamp(px,14,W-14);h+=`<rect x="${(px-2).toFixed(1)}" y="${top-6}" width="4" height="${H-pad-top+6}" fill="#111"/><g transform="translate(${cx.toFixed(1)},${top-24})" style="color:#111">${CYC}</g>`;
   for(let t=300;t<span;t+=W<520?600:300)h+=`<text x="${X(t)}" y="${H-8}" font-size="13" fill="var(--mut)" text-anchor="middle">${t/60}′</text>`;
-  sv.innerHTML=h;$('#tCap').textContent=TST.run?`Obiettivo ora ${tTarget()} W · +10 W al minuto`:`Rampa da ${st} W, +10 W al minuto`}
+  sv.innerHTML=h;$('#tCap').textContent=TST.run?`Obiettivo ora ${tTarget()} W · ${tZone(tTarget())[1]}`:`Rampa da ${st} W, +10 W al minuto`;
+  $('#tLeg').innerHTML=TZC.map(z=>`<span class="leg"><i style="background:${z[2]}"></i>${z[1]}</span>`).join('')+'<span class="leg"><i style="background:var(--ink);height:3px"></i>Watt reali</span><span class="leg"><i style="background:#d6332b;height:3px"></i>Battito</span>'}
 const roT=new ResizeObserver(drawTest);roT.observe($('#tChart'));
 $('#tGo').addEventListener('click',tStart);$('#tEnd').addEventListener('click',tEnd);
 setInterval(tTick,1000);setInterval(()=>{if(!TST.run)paintTest()},1000);
