@@ -333,6 +333,14 @@ td button{min-height:38px;padding:0 10px;font-weight:500}
     <label>Peso ciclista (kg)<input type="number" id="sKg" min="30" max="200" step="0.5" inputmode="decimal"></label>
     <label>Peso bici (kg)<input type="number" id="sBike" min="4" max="30" step="0.5" inputmode="decimal"></label>
   </div>
+  <div class="box" style="margin-top:22px;max-width:760px">
+    <h3>Intervals.icu</h3>
+    <p class="mut small" style="margin:4px 0 10px">Per inviare le attività al tuo account. La chiave resta solo in questo browser, non va online da nessun'altra parte. La trovi su intervals.icu → Settings → Developer Settings → API Key.</p>
+    <div class="row"><input type="password" id="icuKey" placeholder="API key di Intervals.icu" autocomplete="off" style="flex:1;min-width:220px"><button id="icuShow" type="button">Mostra</button></div>
+    <label class="row small" style="margin-top:10px;font-weight:600"><input type="checkbox" id="icuAuto" style="min-height:22px;width:22px"> Invia automaticamente ogni attività quando la salvi</label>
+    <div class="row" style="margin-top:10px"><button id="icuTest">Verifica collegamento</button><button id="icuFtp" hidden></button><button id="icuDel">Rimuovi chiave</button></div>
+    <div class="small mut" id="icuMsg" style="margin-top:8px"></div>
+  </div>
   <details class="help" id="diag"><summary>Diagnostica Bluetooth</summary>
     <p class="mut small">Se il rullo non si collega, qui vedi ogni passaggio. Premi Copia e incolla il testo nella chat con Claude.</p>
     <div class="row"><button id="bAll">Cerca tutti i dispositivi Bluetooth</button><button id="bRaw">Test Bluetooth semplice</button><button id="bLogCp">Copia</button></div>
@@ -639,7 +647,7 @@ function storeRides(){while(!LS.set('ast.rides',rides)){const o=rides.slice().re
 async function loadActs(){const ok=await DB.open();const old=LS.get('ast.rides',[]);
   if(ok){try{rides=await DB.all()||[];if(old.length){for(const r of old)if(!rides.some(x=>x.id===r.id)){await DB.put(r);rides.push(r)}LS.del('ast.rides')}}catch(e){rides=old}}else rides=old;
   sortR();paintRides()}
-function finish(save){if(save&&R){const r=R;const rec={id:'r'+r.start,start:r.start,ftp:S.ftp,mode:S.mode,name:$('#dlgN').value.trim()||rideName(r),dur:r.t,dist:Math.round(r.dist),gain:Math.round(r.gain),kj:Math.round(r.kj),ap:r.t?Math.round(r.sp/r.t):0,np:r.npn?Math.round((r.np4/r.npn)**.25):0,maxp:r.maxp,ahr:r.nhr?Math.round(r.shr/r.nhr):0,acad:r.nc?Math.round(r.sc/r.nc):0,s:r.s};rides.unshift(rec);saveAct(rec).then(ok=>{if(ok)toast('Attività salvata: la trovi in Attività')})}
+function finish(save){if(save&&R){const r=R;const rec={id:'r'+r.start,start:r.start,ftp:S.ftp,mode:S.mode,name:$('#dlgN').value.trim()||rideName(r),dur:r.t,dist:Math.round(r.dist),gain:Math.round(r.gain),kj:Math.round(r.kj),ap:r.t?Math.round(r.sp/r.t):0,np:r.npn?Math.round((r.np4/r.npn)**.25):0,maxp:r.maxp,ahr:r.nhr?Math.round(r.shr/r.nhr):0,acad:r.nc?Math.round(r.sc/r.nc):0,s:r.s};rides.unshift(rec);saveAct(rec).then(ok=>{if(ok){toast('Attività salvata: la trovi in Attività');if(ICU.key&&ICU.auto&&rec.s)icuUp(rec,true)}})}
   R=null;state='idle';LS.del('ast.cur');$('#dlg').hidden=true;goBtn();paintStats();paintRides();try{wl&&wl.release()}catch(e){}}
 
 /* ---------- storico ---------- */
@@ -660,7 +668,7 @@ function openAct(id){const r=rides.find(x=>x.id===id);if(!r)return;curAct=r;cons
   <div class="mut">${yFmt(r.start)}, ore ${hFmt(r.start)}</div>
   <div class="row" style="margin-top:4px"><input id="aName" value="${esc(r.name)}" aria-label="Nome attività" style="flex:1;font-family:'Barlow Condensed',sans-serif;font-size:30px;font-weight:600;max-width:640px"></div>
   <div class="dgrid">${[['Durata',fT(r.dur)],['Distanza',f2(r.dist/1000)+' km'],['Velocità media',f1(r.dur?r.dist/r.dur*3.6:0)+' km/h'],['Dislivello',r.gain+' m'],['Potenza media',r.ap+' W'],['Normalizzata',r.np+' W'],['Potenza max',(r.maxp||0)+' W'],['Lavoro',r.kj+' kJ'],['IF',IF?IF.toFixed(2).replace('.',','):'–'],['TSS',tss||'–'],['FC media',r.ahr?r.ahr+' bpm':'–'],['FC max',mhr?mhr+' bpm':'–'],['Cadenza media',r.acad?r.acad+' rpm':'–']].map(([k,v])=>`<div><span>${k}</span><b>${v}</b></div>`).join('')}</div>
-  <div class="row"><button class="go" id="aTcx" ${r.s?'':'disabled'}>Esporta .tcx</button><button id="aDel">Elimina attività</button><span class="mut small">IF e TSS calcolati con FTP ${ftp} W</span></div>
+  <div class="row"><button class="go" id="aTcx" ${r.s?'':'disabled'}>Esporta .tcx</button><button id="aIcu" ${r.s?'':'disabled'}>${r.icu?'Inviata a Intervals ✓ · reinvia':'Invia a Intervals.icu'}</button>${r.icu&&r.icu!=='dup'?`<a class="small" href="https://intervals.icu/activities/${encodeURIComponent(r.icu)}" target="_blank" rel="noopener">Apri su Intervals</a>`:''}<button id="aDel">Elimina attività</button><span class="mut small">IF e TSS calcolati con FTP ${ftp} W</span></div>
   ${sm.length?`<div style="margin-top:20px"><div class="fig" style="min-height:260px"><svg id="aChart" role="img" aria-label="Potenza e battito nel tempo"></svg></div><div class="figcap"><span><span class="leg"><i style="background:var(--pink)"></i>Potenza (colore = zona)</span><span class="leg"><i style="background:#d6332b;height:3px"></i>Battito</span><span class="leg"><i style="background:var(--mut);height:3px"></i>Altimetria</span></span><span>${fT(r.dur)}</span></div></div>
   <div class="dcols"><div><h3 style="font-size:24px;margin-bottom:8px">Tempo nelle zone</h3>${ZN.map((z,i)=>`<div class="zrow"><span>${z[1]} ${z[2]}</span><i style="width:${(zt[i]/ztot*100).toFixed(1)}%;background:${z[3]}"></i><span class="n">${fT(zt[i])}</span><span class="n mut">${Math.round(zt[i]/ztot*100)}%</span></div>`).join('')}</div>
   <div><h3 style="font-size:24px;margin-bottom:8px">Migliori potenze</h3>${bests.length?`<div class="dgrid" style="margin:0">${bests.map(([l,w])=>`<div><span>${l}</span><b>${w} W</b></div>`).join('')}</div>`:'<p class="mut">Attività troppo breve.</p>'}</div></div>`:'<p class="mut" style="margin-top:16px">Per questa attività è rimasto solo il riepilogo: i dettagli secondo per secondo non sono disponibili.</p>'}`;
@@ -680,6 +688,7 @@ $('#rides').addEventListener('click',e=>{const b=e.target.closest('[data-open]')
 $('#actDet').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!curAct)return;const r=curAct;
   if(b.id==='aBack')closeAct();
   if(b.id==='aTcx'&&r.s)download(`${new Date(r.start).toISOString().slice(0,10)} ${r.name.replace(/[^\w\- àèéìòù]/gi,'')}.tcx`,tcx(r));
+  if(b.id==='aIcu'&&r.s)icuUp(r,false);
   if(b.id==='aDel'){if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Sicuro? Elimina';setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;b.textContent='Elimina attività'}},3000);return}delAct(r.id).then(()=>{closeAct();toast('Attività eliminata')})}});
 $('#actDet').addEventListener('change',e=>{if(e.target.id==='aName'&&curAct){curAct.name=e.target.value.trim()||curAct.name;saveAct(curAct);toast('Nome salvato')}});
 $('#bBk').addEventListener('click',()=>{if(!rides.length){toast('Nessuna attività da salvare');return}download(`alexardi-backup-${new Date().toISOString().slice(0,10)}.json`,JSON.stringify({app:'Alexardi Smart Training',v:1,acts:rides,wo:mine}),'application/json')});
@@ -841,6 +850,33 @@ function drawTest(){const sv=$('#tChart');const W=sv.clientWidth,H=sv.clientHeig
 const roT=new ResizeObserver(drawTest);roT.observe($('#tChart'));
 $('#tGo').addEventListener('click',tStart);$('#tEnd').addEventListener('click',tEnd);
 setInterval(tTick,1000);setInterval(()=>{if(!TST.run)paintTest()},1000);
+
+
+/* ---------- Intervals.icu ---------- */
+const ICU=Object.assign({key:'',auto:false},LS.get('ast.icu',{}));
+const icuSave=()=>LS.set('ast.icu',ICU);
+const icuMsg=(t,bad)=>{const m=$('#icuMsg');m.textContent=t;m.style.color=bad?'var(--bad)':''};
+const icuHdr=()=>({Authorization:'Basic '+btoa('API_KEY:'+ICU.key)});
+function icuErr(e,res){if(res&&(res.status===401||res.status===403))return'Chiave API non valida (errore '+res.status+')';if(res)return'Intervals ha risposto con errore '+res.status;return inFrame?'Dentro Claude le connessioni esterne sono bloccate: usa l\'app dal sito GitHub':'Rete non raggiungibile ('+(e&&e.message||e)+')'}
+async function icuUp(r,auto){if(!ICU.key){toast('Inserisci la API key di Intervals in Impostazioni');if(!auto)location.hash='#impostazioni';return}
+  const b=$('#aIcu');if(b&&curAct===r){b.disabled=true;b.textContent='Invio in corso…'}
+  let res=null;try{const fd=new FormData();const nm=`${new Date(r.start).toISOString().slice(0,10)}-${r.id}.tcx`;fd.append('file',new Blob([tcx(r)],{type:'application/xml'}),nm);
+    res=await fetch(`https://intervals.icu/api/v1/athlete/0/activities?name=${encodeURIComponent(r.name)}&external_id=${encodeURIComponent(r.id)}&device_name=${encodeURIComponent('Alexardi Smart Training')}`,{method:'POST',headers:icuHdr(),body:fd});
+    if(!res.ok)throw 0;let j={};try{j=await res.json()}catch(_){}const id=j.id||(j.activities&&j.activities[0]&&j.activities[0].id)||'dup';r.icu=String(id);await saveAct(r);
+    toast(res.status===201?'Attività inviata a Intervals.icu':'Già presente su Intervals.icu')}
+  catch(e){toast('Invio non riuscito: '+icuErr(e,res))}
+  if(curAct===r)openAct(r.id)}
+$('#icuKey').value=ICU.key;$('#icuAuto').checked=ICU.auto;
+$('#icuKey').addEventListener('change',()=>{ICU.key=$('#icuKey').value.trim();icuSave();icuMsg(ICU.key?'Chiave salvata in questo browser. Premi Verifica.':'')});
+$('#icuShow').addEventListener('click',()=>{const k=$('#icuKey');k.type=k.type==='password'?'text':'password';$('#icuShow').textContent=k.type==='password'?'Mostra':'Nascondi'});
+$('#icuAuto').addEventListener('change',()=>{ICU.auto=$('#icuAuto').checked;icuSave()});
+$('#icuDel').addEventListener('click',()=>{ICU.key='';ICU.auto=false;icuSave();$('#icuKey').value='';$('#icuAuto').checked=false;$('#icuFtp').hidden=true;icuMsg('Chiave rimossa da questo browser')});
+$('#icuTest').addEventListener('click',async()=>{ICU.key=$('#icuKey').value.trim();icuSave();if(!ICU.key){icuMsg('Inserisci prima la API key',true);return}icuMsg('Verifica in corso…');let res=null;
+  try{res=await fetch('https://intervals.icu/api/v1/athlete/0',{headers:icuHdr()});if(!res.ok)throw 0;const a=await res.json();
+    const ss=(a.sportSettings||[]).find(x=>(x.types||[]).some(t=>/Ride/.test(t)));const f=ss&&(ss.ftp||ss.indoor_ftp);
+    icuMsg('Collegato all\'atleta '+(a.name||a.id||'')+' ('+(a.id||'')+')'+(f?' · FTP su Intervals: '+f+' W':''));
+    const fb=$('#icuFtp');if(f&&f!==S.ftp){fb.hidden=false;fb.textContent='Usa FTP di Intervals ('+f+' W)';fb.onclick=()=>{S.ftp=f;saveS();$('#sFtp').value=f;eChips();paintE();paintWo();drawProf();fb.hidden=true;toast('FTP aggiornata a '+f+' W')}}else fb.hidden=true}
+  catch(e){icuMsg(icuErr(e,res),true)}});
 
 /* ---------- avvio ---------- */
 fillWoSel();loadWo(S.wo);eChips();paintG();paintE();setMode(S.mode);paintStats();goBtn();route();loadActs();
