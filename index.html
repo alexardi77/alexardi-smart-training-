@@ -386,8 +386,11 @@ function btErr(e,k){bl((k==='Tr'?'Rullo':'Fascia')+' errore → '+eTx(e));if(e&&
 async function pickTrainer(all){if(!btOk())return;
   try{if(all==='raw'){bl('Test: scelta senza filtri né servizi');const d=await navigator.bluetooth.requestDevice({acceptAllDevices:true});bl('Test riuscito: '+(d.name||'(senza nome)')+'. Il Bluetooth funziona: riprova Rullo.');setDev('Tr','','Tocca per collegare');return}
     setDev('Tr','busy','Scegli il rullo…');bl('Apro la scelta del rullo'+(all?' (tutti i dispositivi)':''));
-    const opt=[FTMS,CPS,U(0x180a),U(0x180f),U(0x1816)];
-    const dev=await navigator.bluetooth.requestDevice(all?{acceptAllDevices:true,optionalServices:opt}:{filters:[{services:[FTMS]},{services:[CPS]},{namePrefix:'KICKR'},{namePrefix:'Wahoo'}],optionalServices:opt});
+    const tries=all?[{acceptAllDevices:true,optionalServices:[FTMS,CPS]},{acceptAllDevices:true}]:[{filters:[{services:[FTMS]},{services:[CPS]}]},{filters:[{services:[CPS]}]},{filters:[{services:[FTMS]}]},{acceptAllDevices:true,optionalServices:[FTMS,CPS]}];
+    let dev=null,last=null;
+    for(let i=0;i<tries.length&&!dev;i++){const t0=Date.now();try{bl('Tentativo '+(i+1)+': '+JSON.stringify(tries[i]).replace(/0000(\w{4})-0000-1000-8000-00805f9b34fb/g,'0x$1'));dev=await navigator.bluetooth.requestDevice(tries[i])}
+      catch(e){last=e;bl('  rifiutato dopo '+(Date.now()-t0)+' ms → '+eTx(e));if(e&&e.name==='NotFoundError'&&Date.now()-t0>1500)throw e}}
+    if(!dev)throw last;
     bl('Scelto: '+(dev.name||'(senza nome)'));T.dev=dev;T.tries=0;dev.addEventListener('gattserverdisconnected',()=>lost('Tr',T,setupTrainer));
     await setupTrainer();
   }catch(e){btErr(e,'Tr')}}
