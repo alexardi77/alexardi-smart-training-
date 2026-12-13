@@ -164,6 +164,15 @@ td button{min-height:38px;padding:0 10px;font-weight:500}
 .zrow .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .dcols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;margin-top:18px}
 @media(max-width:780px){.aitem{grid-template-columns:6.5em minmax(0,1fr) 5em 5em}.aitem .v.x{display:none}.tots{grid-template-columns:minmax(0,1fr)}.dcols{grid-template-columns:minmax(0,1fr)}}
+.tform{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.tform label{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:15px}
+.ttiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.res{margin-top:22px;background:var(--card);border-radius:16px;padding:18px}
+.res .big{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:clamp(64px,9vw,110px);line-height:.95;color:var(--pinkt)}
+.res .big u{text-decoration:none;font-size:.35em;color:var(--mut);margin-left:6px}
+.res table td,.res table th{padding:7px 8px}
+@media(max-width:900px){.tform{grid-template-columns:repeat(3,minmax(0,1fr))}.ttiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.tform{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:500;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;z-index:20}
 #toast.show{opacity:1}
 @media(max-width:980px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}.tile.big{grid-column:1/-1}.stats{grid-template-columns:repeat(4,minmax(0,1fr))}.cols{grid-template-columns:minmax(0,1fr)}}
@@ -184,7 +193,7 @@ td button{min-height:38px;padding:0 10px;font-weight:500}
     <button class="dev ghost" id="bDemo" title="Dati simulati per provare l'app senza rullo"><span class="dot" id="dDemo"></span><span><b>Prova</b><small id="sDemo">Senza rullo</small></span></button>
   </div>
 </div></header>
-<nav class="views" aria-label="Pagine"><div class="wrap"><a href="#pedala">Pedala</a><a href="#allenamenti">Allenamenti</a><a href="#attivita">Attività</a><a href="#impostazioni">Impostazioni</a><span class="rideNow" id="navRide"></span></div></nav>
+<nav class="views" aria-label="Pagine"><div class="wrap"><a href="#pedala">Pedala</a><a href="#allenamenti">Allenamenti</a><a href="#test">Test FTP</a><a href="#attivita">Attività</a><a href="#impostazioni">Impostazioni</a><span class="rideNow" id="navRide"></span></div></nav>
 <div class="banner" id="banner" hidden><div class="wrap"><div id="bannerTx"></div></div></div>
 
 <main>
@@ -294,6 +303,29 @@ td button{min-height:38px;padding:0 10px;font-weight:500}
   <div id="actDet" hidden></div>
 </div></section>
 
+<section class="band" data-view="test" hidden id="ftpTest"><div class="wrap">
+  <h2 style="margin-bottom:6px">Test FTP a rampa</h2>
+  <p class="mut" style="margin:0 0 14px">Il rullo lavora in ERG: parte dai watt che scegli e sale di 10 W al minuto in modo continuo, un poco ogni secondo. Pedala finché riesci a tenere i watt: quando non ce la fai più premi TERMINA. Fai prima 10 minuti di riscaldamento facile.</p>
+  <div class="tform">
+    <label>Nome<input id="tNome" autocomplete="given-name"></label>
+    <label>Cognome<input id="tCogn" autocomplete="family-name"></label>
+    <label>Età<input type="number" id="tEta" min="10" max="99" inputmode="numeric"></label>
+    <label>Peso (kg)<input type="number" id="tPeso" min="30" max="200" step="0.5" inputmode="decimal"></label>
+    <label>Altezza (cm)<input type="number" id="tAlt" min="120" max="220" inputmode="numeric"></label>
+    <label>Watt di partenza<input type="number" id="tStart" min="40" max="400" step="5" inputmode="numeric"></label>
+  </div>
+  <div class="ttiles">
+    <div class="tile"><label>WATT</label><div class="num"><span id="tW">0</span><u>W</u></div><div class="sub" id="tWs">Obiettivo —</div></div>
+    <div class="tile"><label>BPM</label><div class="num"><span id="tB">–</span><u>bpm</u></div><div class="sub" id="tBs"></div></div>
+    <div class="tile"><label>TIME</label><div class="num"><span id="tT">0:00</span></div><div class="sub">Durata totale</div></div>
+    <div class="tile"><label>TIME LAP</label><div class="num"><span id="tL">1:00</span></div><div class="sub" id="tLs">Al prossimo +10 W</div></div>
+  </div>
+  <div class="fig" style="min-height:300px;margin-top:14px"><svg id="tChart" role="img" aria-label="Rampa di potenza del test"></svg></div>
+  <div class="figcap"><span><span class="leg"><i style="background:var(--ink);height:3px"></i>Rampa obiettivo</span><span class="leg"><i style="background:var(--pink)"></i>Potenza reale (colore = zona)</span><span class="leg"><i style="background:#d6332b;height:3px"></i>Battito</span></span><span id="tCap"></span></div>
+  <div class="ride"><button class="go" id="tGo">AVVIA</button><button id="tEnd" disabled>TERMINA</button><span class="hint" id="tHint">Collega il rullo (o usa Prova) e premi AVVIA.</span></div>
+  <div id="tRes"></div>
+  <div id="tHist"></div>
+</div></section>
 <section class="band" data-view="impostazioni" hidden id="setup"><div class="wrap">
   <h2 style="margin-bottom:14px">Impostazioni</h2>
   <div class="setgrid">
@@ -565,7 +597,7 @@ const roL=new ResizeObserver(drawLive);roL.observe(cv);
 let state='idle',R=null,wl=null;
 const C={t:null,v:0,ts:0,want:null};let sentG=0;
 function newRide(){return{start:Date.now(),t:0,dist:0,alt:0,gain:0,kj:0,sp:0,maxp:0,shr:0,nhr:0,sc:0,nc:0,np4:0,npn:0,p30:[],s:[],v:0,gps:false}}
-function control(){let want;if(S.mode==='erg')want={t:'erg',v:S.erg};else if(S.mode==='wo')want={t:'erg',v:woTarget()};
+function control(){let want;if(TST.run)want={t:'erg',v:tTarget()};else if(S.mode==='erg')want={t:'erg',v:S.erg};else if(S.mode==='wo')want={t:'erg',v:woTarget()};
   else{const tg=S.mode==='climb'&&CL.segs.length?effG(segAt(CL.pos).g):S.mode==='climb'?0:S.grade;sentG+=clamp(tg-sentG,-1,1);want={t:'g',v:Math.round(sentG*10)/10}}
   C.want=want;if(!canCtrl())return;
   if(C.t!==want.t||Math.abs(C.v-want.v)>=(want.t==='erg'?1:.1)||Date.now()-C.ts>15000){want.t==='erg'?sendErg(want.v):sendGrade(want.v);C.t=want.t;C.v=want.v;C.ts=Date.now()}}
@@ -708,8 +740,8 @@ document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea,sele
 
 
 /* ---------- pagine ---------- */
-const VIEWS=['pedala','allenamenti','attivita','impostazioni'];
-function route(){let h=location.hash.slice(1);if(h==='uscite')h='attivita';const v=VIEWS.includes(h)?h:'pedala';$$('[data-view]').forEach(x=>x.hidden=x.dataset.view!==v);$$('.views a').forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+v?'page':'false'));if(v==='pedala'){drawProf();drawLive()}if(v==='allenamenti')paintLib();if(v==='attivita'&&!curAct)paintRides()}
+const VIEWS=['pedala','allenamenti','test','attivita','impostazioni'];
+function route(){let h=location.hash.slice(1);if(h==='uscite')h='attivita';const v=VIEWS.includes(h)?h:'pedala';$$('[data-view]').forEach(x=>x.hidden=x.dataset.view!==v);$$('.views a').forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+v?'page':'false'));if(v==='pedala'){drawProf();drawLive()}if(v==='allenamenti')paintLib();if(v==='attivita'&&!curAct)paintRides();if(v==='test'){drawTest();paintTHist()}}
 addEventListener('hashchange',route);
 
 /* ---------- libreria e creazione allenamenti ---------- */
@@ -761,6 +793,54 @@ $('#bSave').addEventListener('click',()=>{const n=$('#bName').value.trim(),t=bTe
   if(!LS.set('ast.wo',mine)){$('#bErr').textContent='Memoria del browser piena';return}
   $('#bld').hidden=true;fillWoSel();if(S.wo===id)loadWo(id);paintLib();toast('Allenamento salvato: '+n)});
 $('#bNew').addEventListener('click',()=>openB(null,false));
+
+
+/* ---------- test FTP a rampa ---------- */
+const PR=Object.assign({nome:'',cogn:'',eta:'',alt:'',start:100},LS.get('ast.prof',{}));
+const TST={run:false,t:0,s:[],start:100,low:0,res:null};
+const tTarget=()=>Math.round(TST.start+10*TST.t/60);
+for(const[id,k]of[['tNome','nome'],['tCogn','cogn'],['tEta','eta'],['tAlt','alt'],['tStart','start']]){const el=$('#'+id);el.value=PR[k];el.addEventListener('change',()=>{PR[k]=el.type==='number'?(el.value===''?'':+el.value):el.value.trim();LS.set('ast.prof',PR);if(k==='start'&&!TST.run)paintTest()})}
+$('#tPeso').value=S.kg;$('#tPeso').addEventListener('change',()=>{const v=parseFloat($('#tPeso').value);if(v>0){S.kg=v;saveS();$('#sKg').value=v}else $('#tPeso').value=S.kg});
+function tStart(){if(TST.run)return;const st=+$('#tStart').value;if(!(st>=40&&st<=400)){toast('Inserisci i watt di partenza (tra 40 e 400)');$('#tStart').focus();return}
+  if(!canCtrl()&&!demo){toast('Collega il rullo o attiva Prova prima di avviare');return}
+  PR.start=st;LS.set('ast.prof',PR);TST.start=st;TST.t=0;TST.s=[];TST.low=0;TST.res=null;TST.run=true;$('#tRes').innerHTML='';
+  if(!R){R=newRide()}state='run';goBtn();wake();control();$('#tGo').disabled=true;$('#tEnd').disabled=false;$('#tHint').textContent='Test in corso: tieni i watt finché riesci, poi TERMINA.';paintTest()}
+function tTick(){if(!TST.run)return;const c=cur();TST.t++;TST.s.push([tTarget(),Math.round(c.p),Math.round(c.hr),Math.round(c.c)]);
+  if(TST.t>120&&c.c<45&&c.p<tTarget()*.6){TST.low++;if(TST.low>=8){toast('Cadenza crollata: test terminato');tEnd()}}else TST.low=0;paintTest()}
+function tEnd(){if(!TST.run)return;TST.run=false;$('#tGo').disabled=false;$('#tEnd').disabled=true;$('#tHint').textContent='Test terminato. Pedala piano qualche minuto per defaticare.';
+  const res=tCalc();TST.res=res;if(res){const hist=LS.get('ast.tests',[]);hist.unshift(res);LS.set('ast.tests',hist.slice(0,30))}
+  if(R){$('#dlgN').value='Test FTP'+(res?' · FTP '+res.ftp+' W':'');finish(true)}
+  paintRes(res);paintTHist();control()}
+function tCalc(){const s=TST.s;if(s.length<60){toast('Test troppo breve per calcolare la FTP (serve almeno 1 minuto)');return null}
+  const hasP=s.some(x=>x[1]>0),pw=s.map(x=>hasP?x[1]:x[0]);let w=0,best=0;for(let i=0;i<pw.length;i++){w+=pw[i];if(i>=60)w-=pw[i-60];if(i>=59)best=Math.max(best,w)}
+  const b1=Math.round(best/60),ftp=Math.round(b1*.75),hmax=s.reduce((a,x)=>Math.max(a,x[2]),0),kg=S.kg;
+  return{id:'t'+Date.now(),date:Date.now(),nome:PR.nome,cogn:PR.cogn,eta:PR.eta,kg,alt:PR.alt,start:TST.start,dur:s.length,b1,ftp,wkg:kg?Math.round(ftp/kg*100)/100:0,hmax,peak:Math.max(...pw),src:hasP?'potenza misurata':'rampa obiettivo'}}
+const CZ=[['Z1','Recupero attivo',0,55],['Z2','Resistenza (fondo)',56,75],['Z3','Tempo',76,90],['Z4','Soglia',91,105],['Z5','VO2max',106,120],['Z6','Capacità anaerobica',121,150],['Z7','Neuromuscolare',151,null]];
+const HZ=[['Z1','Recupero',50,60],['Z2','Fondo',60,70],['Z3','Aerobico',70,80],['Z4','Soglia',80,90],['Z5','Massimale',90,100]];
+function paintRes(r){if(!r){$('#tRes').innerHTML='';return}const who=[r.nome,r.cogn].filter(Boolean).join(' '),hm=r.hmax||(r.eta?220-r.eta:0);
+  $('#tRes').innerHTML=`<div class="res"><div class="row" style="justify-content:space-between;align-items:flex-end"><div><div class="mut">Risultato${who?' di '+esc(who):''} · ${new Date(r.date).toLocaleDateString('it-IT')}</div><div class="big">${r.ftp}<u>W FTP</u></div></div>
+  <div class="row"><button class="go" id="tUse">Usa ${r.ftp} W come mia FTP</button></div></div>
+  <div class="dgrid">${[['W/kg',r.wkg?String(r.wkg).replace('.',','):'–'],['Miglior minuto',r.b1+' W'],['Picco',r.peak+' W'],['Durata test',fT(r.dur)],['Partenza',r.start+' W'],['FC max nel test',r.hmax?r.hmax+' bpm':'–']].map(([k,v])=>`<div><span>${k}</span><b>${v}</b></div>`).join('')}</div>
+  <p class="mut small">Regola del ramp test: FTP = 75% della miglior potenza media su 1 minuto (calcolata sulla ${r.src}).</p>
+  <div class="dcols"><div><h3 style="font-size:24px;margin-bottom:6px">Zone di potenza</h3><table><thead><tr><th>Zona</th><th></th><th class="n">% FTP</th><th class="n">Watt</th></tr></thead><tbody>${CZ.map(z=>`<tr><td><b>${z[0]}</b></td><td>${z[1]}</td><td class="n">${z[3]?z[2]+'–'+z[3]:'>'+(z[2]-1)}%</td><td class="n">${z[3]?Math.round(r.ftp*z[2]/100)+'–'+Math.round(r.ftp*z[3]/100):'>'+Math.round(r.ftp*1.5)} W</td></tr>`).join('')}</tbody></table></div>
+  <div><h3 style="font-size:24px;margin-bottom:6px">Zone di battito</h3>${hm?`<table><thead><tr><th>Zona</th><th></th><th class="n">% FC max</th><th class="n">bpm</th></tr></thead><tbody>${HZ.map(z=>`<tr><td><b>${z[0]}</b></td><td>${z[1]}</td><td class="n">${z[2]}–${z[3]}%</td><td class="n">${Math.round(hm*z[2]/100)}–${Math.round(hm*z[3]/100)}</td></tr>`).join('')}</tbody></table><p class="mut small">Calcolate su FC max ${hm} bpm ${r.hmax?'raggiunta nel test (la vera FC max può essere un po\' più alta)':'stimata dall\'età (220 − età)'}.</p>`:'<p class="mut">Collega la fascia cardio o inserisci l\'età per avere le zone di battito.</p>'}</div></div></div>`;
+  $('#tUse').addEventListener('click',()=>{S.ftp=r.ftp;saveS();$('#sFtp').value=r.ftp;eChips();paintE();paintWo();drawProf();toast('FTP aggiornata a '+r.ftp+' W: zone e allenamenti ricalcolati')})}
+function paintTHist(){const h=LS.get('ast.tests',[]);$('#tHist').innerHTML=h.length?`<h3 style="font-size:24px;margin:22px 0 6px">Test precedenti</h3><div class="scroll"><table class="stack"><thead><tr><th>Data</th><th>Atleta</th><th class="n">FTP</th><th class="n">W/kg</th><th class="n">Miglior minuto</th><th class="n">Durata</th><th class="n">FC max</th></tr></thead><tbody>${h.map(r=>`<tr><td>${new Date(r.date).toLocaleDateString('it-IT')}</td><td>${esc([r.nome,r.cogn].filter(Boolean).join(' ')||'–')}</td><td class="n"><b>${r.ftp} W</b></td><td class="n">${r.wkg?String(r.wkg).replace('.',','):'–'}</td><td class="n">${r.b1} W</td><td class="n">${fT(r.dur)}</td><td class="n">${r.hmax||'–'}</td></tr>`).join('')}</tbody></table></div>`:''}
+function paintTest(){if($('[data-view=test]').hidden)return;const c=cur(),tg=TST.run?tTarget():(+$('#tStart').value||PR.start);
+  $('#tW').textContent=Math.round(c.p);$('#tWs').textContent='Obiettivo '+tg+' W';$('#tB').textContent=c.hr?Math.round(c.hr):'–';$('#tBs').textContent=c.hr?'':'Collega la fascia';
+  $('#tT').textContent=fT(TST.t);$('#tL').textContent=fT(60-TST.t%60);$('#tLs').textContent='Poi '+(Math.floor(TST.t/60)*10+TST.start+10)+' W';drawTest()}
+function drawTest(){const sv=$('#tChart');const W=sv.clientWidth,H=sv.clientHeight;if(!W)return;const st=TST.run||TST.s.length?TST.start:(+$('#tStart').value||PR.start);
+  const span=Math.max(1200,Math.ceil((TST.t+120)/300)*300),pmax=Math.max(st+10*span/60,...TST.s.map(x=>x[1]))*1.08,pad=26,X=t=>t/span*W,Y=w=>H-pad-w/pmax*(H-pad-12);let h='';
+  for(let w=100;w<pmax;w+=100)h+=`<line x1="0" x2="${W}" y1="${Y(w)}" y2="${Y(w)}" stroke="var(--line)"/><text x="6" y="${Y(w)-4}" font-size="13" fill="var(--mut)">${w} W</text>`;
+  const bw=Math.max(1,W/span);h+=TST.s.map((x,i)=>x[1]?`<rect x="${X(i).toFixed(1)}" y="${Y(x[1]).toFixed(1)}" width="${(bw+.3).toFixed(1)}" height="${(H-pad-Y(x[1])).toFixed(1)}" fill="${zone(x[1])[3]}" opacity=".85"/>`:'').join('');
+  h+=`<line x1="0" y1="${Y(st)}" x2="${W}" y2="${Y(st+10*span/60)}" stroke="var(--ink)" stroke-width="2.5" stroke-dasharray="${TST.run?'0':'6 5'}"/>`;
+  const hp=TST.s.map((x,i)=>x[2]?`${X(i).toFixed(1)},${(H-pad-(x[2]-50)/150*(H-pad-12)).toFixed(1)}`:'').filter(Boolean);if(hp.length>1)h+=`<polyline points="${hp.join(' ')}" fill="none" stroke="#d6332b" stroke-width="2"/>`;
+  if(TST.t){const px=X(TST.t);h+=`<line x1="${px}" x2="${px}" y1="8" y2="${H-pad}" stroke="var(--pink)" stroke-width="2"/><circle cx="${px}" cy="${Y(tTarget())}" r="6" fill="var(--pink)" stroke="#fff" stroke-width="2"/>`}
+  for(let t=300;t<span;t+=W<520?600:300)h+=`<text x="${X(t)}" y="${H-8}" font-size="13" fill="var(--mut)" text-anchor="middle">${t/60}′</text>`;
+  sv.innerHTML=h;$('#tCap').textContent=TST.run?`Obiettivo ora ${tTarget()} W · +10 W al minuto`:`Rampa da ${st} W, +10 W al minuto`}
+const roT=new ResizeObserver(drawTest);roT.observe($('#tChart'));
+$('#tGo').addEventListener('click',tStart);$('#tEnd').addEventListener('click',tEnd);
+setInterval(tTick,1000);setInterval(()=>{if(!TST.run)paintTest()},1000);
 
 /* ---------- avvio ---------- */
 fillWoSel();loadWo(S.wo);eChips();paintG();paintE();setMode(S.mode);paintStats();goBtn();route();loadActs();
