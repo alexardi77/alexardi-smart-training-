@@ -303,7 +303,7 @@ td button{min-height:38px;padding:0 10px;font-weight:500}
   </div>
   <details class="help" id="diag"><summary>Diagnostica Bluetooth</summary>
     <p class="mut small">Se il rullo non si collega, qui vedi ogni passaggio. Premi Copia e incolla il testo nella chat con Claude.</p>
-    <div class="row"><button id="bAll">Cerca tutti i dispositivi Bluetooth</button><button id="bLogCp">Copia</button></div>
+    <div class="row"><button id="bAll">Cerca tutti i dispositivi Bluetooth</button><button id="bRaw">Test Bluetooth semplice</button><button id="bLogCp">Copia</button></div>
     <pre id="btLog" style="background:var(--card);border-radius:10px;padding:10px;font-size:13px;max-height:260px;white-space:pre-wrap">—</pre>
   </details>
   <div class="help">
@@ -365,7 +365,8 @@ const L={p:0,c:0,hr:0,pT:-9e9,cT:-9e9,hrT:-9e9,ibdP:false,ibdC:false};
 const cur=()=>{const t=now();return{p:t-L.pT<3000?Math.max(0,L.p):0,c:t-L.cT<3000?L.c:0,hr:t-L.hrT<5000?L.hr:0}};
 
 /* ---------- Bluetooth ---------- */
-const FTMS=0x1826,IBD=0x2ad2,FCP=0x2ad9,CPS=0x1818,CPM=0x2a63,HRS=0x180d,HRM=0x2a37,WAH='a026e005-0a7d-4ab3-97fa-f1500f9feb8b';
+const U=n=>'0000'+n.toString(16).padStart(4,'0')+'-0000-1000-8000-00805f9b34fb';
+const FTMS=U(0x1826),IBD=U(0x2ad2),FCP=U(0x2ad9),CPS=U(0x1818),CPM=U(0x2a63),HRS=U(0x180d),HRM=U(0x2a37),WAH='a026e005-0a7d-4ab3-97fa-f1500f9feb8b';
 const T={dev:null,kind:null,ctrl:null,sim:false,tries:0},H={dev:null,tries:0};
 let gq=Promise.resolve();
 const gw=(ch,b)=>gq=gq.then(()=>ch.writeValueWithResponse?ch.writeValueWithResponse(new Uint8Array(b)):ch.writeValue(new Uint8Array(b))).catch(e=>console.warn('BLE write',e));
@@ -377,14 +378,15 @@ function btOk(){if(!navigator.bluetooth){btBlockedMsg();return false}
   return true}
 const blog=[];function bl(m){const t=new Date();blog.push(t.toLocaleTimeString('it-IT')+' '+m);if(blog.length>200)blog.shift();const el=$('#btLog');if(el)el.textContent=blog.join('\n')}
 bl('Browser: '+navigator.userAgent);bl('Web Bluetooth: '+(navigator.bluetooth?'presente':'ASSENTE')+(inFrame?' (dentro una cornice)':''));
-const eTx=e=>(e&&e.name?e.name+': ':'')+(e&&e.message||e);
+const eTx=e=>{let x=(e&&e.name?e.name+': ':'')+(e&&e.message||e);if(e!==null&&typeof e!=='object')x+=' (tipo '+typeof e+')';else try{x+=' '+JSON.stringify(e)}catch(_){}return x};
 function btErr(e,k){bl((k==='Tr'?'Rullo':'Fascia')+' errore → '+eTx(e));if(e&&e.name==='NotFoundError'){setDev(k,'','Tocca per collegare');return}
   if(e&&e.name==='SecurityError'){btBlockedMsg();setDev(k,'','Bluetooth bloccato');return}
   setDev(k,'','Errore: tocca per riprovare');toast('Collegamento non riuscito: '+(e&&e.message||e)+' · dettagli in Impostazioni → Diagnostica')}
 
 async function pickTrainer(all){if(!btOk())return;
-  try{setDev('Tr','busy','Scegli il rullo…');bl('Apro la scelta del rullo'+(all?' (tutti i dispositivi)':''));
-    const opt=[FTMS,CPS,0x180a,0x180f,0x1816];
+  try{if(all==='raw'){bl('Test: scelta senza filtri né servizi');const d=await navigator.bluetooth.requestDevice({acceptAllDevices:true});bl('Test riuscito: '+(d.name||'(senza nome)')+'. Il Bluetooth funziona: riprova Rullo.');setDev('Tr','','Tocca per collegare');return}
+    setDev('Tr','busy','Scegli il rullo…');bl('Apro la scelta del rullo'+(all?' (tutti i dispositivi)':''));
+    const opt=[FTMS,CPS,U(0x180a),U(0x180f),U(0x1816)];
     const dev=await navigator.bluetooth.requestDevice(all?{acceptAllDevices:true,optionalServices:opt}:{filters:[{services:[FTMS]},{services:[CPS]},{namePrefix:'KICKR'},{namePrefix:'Wahoo'}],optionalServices:opt});
     bl('Scelto: '+(dev.name||'(senza nome)'));T.dev=dev;T.tries=0;dev.addEventListener('gattserverdisconnected',()=>lost('Tr',T,setupTrainer));
     await setupTrainer();
@@ -691,6 +693,8 @@ $('#bTr').addEventListener('click',()=>{if(T.dev&&T.dev.gatt.connected){T.manual
 $('#bHr').addEventListener('click',()=>{if(H.dev&&H.dev.gatt.connected){H.manual=true;H.dev.gatt.disconnect();setDev('Hr','','Scollegata: tocca per ricollegare')}else{H.manual=false;pickHR()}});
 $('#bDemo').addEventListener('click',startDemo);
 $('#bAll').addEventListener('click',()=>{T.manual=false;pickTrainer(true)});
+$('#bRaw').addEventListener('click',()=>{pickTrainer('raw')});
+try{navigator.bluetooth&&navigator.bluetooth.getAvailability&&navigator.bluetooth.getAvailability().then(a=>bl('Bluetooth disponibile: '+(a?'sì':'NO (spento o permesso negato)')),e=>bl('Disponibilità non leggibile: '+eTx(e)))}catch(e){}
 $('#bLogCp').addEventListener('click',()=>{try{navigator.clipboard.writeText(blog.join('\n')).then(()=>toast('Copiato'),()=>toast('Copia non riuscita: seleziona il testo a mano'))}catch(e){toast('Copia non riuscita: seleziona il testo a mano')}});
 $('#bGo').addEventListener('click',toggle);$('#bEnd').addEventListener('click',ending);
 $('#dlgOk').addEventListener('click',()=>finish(true));$('#dlgNo').addEventListener('click',()=>{if($('#dlgNo').dataset.ok)finish(false);else{$('#dlgNo').dataset.ok=1;$('#dlgNo').textContent='Sicuro? Scarta'}});
