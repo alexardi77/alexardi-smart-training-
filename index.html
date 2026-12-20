@@ -179,6 +179,17 @@ td button{min-height:38px;padding:0 10px;font-weight:500}
 .pmv{text-align:center;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:clamp(56px,6.5vw,110px);line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
 .pmv u{text-decoration:none;font-size:.35em;color:var(--mut);margin-left:6px}
 @media(max-width:600px){.pm{grid-template-columns:72px minmax(0,1fr) 72px}.pm button{min-height:72px;font-size:40px}}
+.drop{border:2px dashed var(--line);border-radius:14px;padding:26px 18px;text-align:center;color:var(--mut);margin-bottom:16px}
+.drop b{color:var(--ink)}.drop.on{border-color:var(--pinkt);background:light-dark(#fff3f8,#2a1520)}.drop.mini{padding:10px 14px;font-size:14px}
+#faCv{touch-action:pan-y;cursor:crosshair}
+.fatip{position:absolute;pointer-events:none;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:13px;line-height:1.4;box-shadow:0 4px 14px rgba(0,0,0,.18);white-space:nowrap;z-index:2}
+.fatip[hidden]{display:none}
+button.tg{min-height:38px;padding:0 12px;font-weight:500;display:inline-flex;align-items:center;gap:7px;opacity:.55}
+button.tg i{width:12px;height:12px;border-radius:3px;display:inline-block}
+button.tg[aria-pressed=true]{opacity:1;border-color:var(--ink)}
+#faLaps tbody tr{cursor:pointer}#faLaps tbody tr:hover td{background:var(--card)}#faLaps tr.on td{background:light-dark(#fff3f8,#2a1520)}
+#faLaps tr:focus-visible{outline:3px solid var(--pinkt);outline-offset:-3px}
+.dgrid div>span+span{font-size:13px}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:500;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;z-index:20}
 #toast.show{opacity:1}
 @media(max-width:980px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}.tile.big{grid-column:1/-1}.stats{grid-template-columns:repeat(4,minmax(0,1fr))}.cols{grid-template-columns:minmax(0,1fr)}}
@@ -199,7 +210,7 @@ td button{min-height:38px;padding:0 10px;font-weight:500}
     <button class="dev ghost" id="bDemo" title="Dati simulati per provare l'app senza rullo"><span class="dot" id="dDemo"></span><span><b>Prova</b><small id="sDemo">Senza rullo</small></span></button>
   </div>
 </div></header>
-<nav class="views" aria-label="Pagine"><div class="wrap"><a href="#pedala">Pedala</a><a href="#allenamenti">Allenamenti</a><a href="#test">Test FTP</a><a href="#attivita">Attività</a><a href="#impostazioni">Impostazioni</a><span class="rideNow" id="navRide"></span></div></nav>
+<nav class="views" aria-label="Pagine"><div class="wrap"><a href="#pedala">Pedala</a><a href="#allenamenti">Allenamenti</a><a href="#test">Test FTP</a><a href="#attivita">Attività</a><a href="#analisi">Analisi .fit</a><a href="#impostazioni">Impostazioni</a><span class="rideNow" id="navRide"></span></div></nav>
 <div class="banner" id="banner" hidden><div class="wrap"><div id="bannerTx"></div></div></div>
 
 <main>
@@ -331,6 +342,11 @@ td button{min-height:38px;padding:0 10px;font-weight:500}
   <div class="ride"><button class="go" id="tGo">AVVIA</button><button id="tEnd" disabled>TERMINA</button><span class="hint" id="tHint">Collega il rullo (o usa Prova) e premi AVVIA.</span></div>
   <div id="tRes"></div>
   <div id="tHist"></div>
+</div></section>
+<section class="band" data-view="analisi" hidden id="fitA"><div class="wrap">
+  <div class="row" style="justify-content:space-between;margin-bottom:14px"><h2>Analisi file .fit</h2><div class="row"><input type="file" id="faFile" hidden><button class="go" id="faB">Apri file .fit</button></div></div>
+  <div class="drop" id="faDrop"><b>Trascina qui un file .fit</b> oppure premi Apri file .fit. Va bene il file di Wahoo ELEMNT, Garmin, Zwift, intervals.icu o Strava (Esporta originale). Il file viene letto solo su questo dispositivo, non viene caricato da nessuna parte.</div>
+  <div id="faOut"></div>
 </div></section>
 <section class="band" data-view="impostazioni" hidden id="setup"><div class="wrap">
   <h2 style="margin-bottom:14px">Impostazioni</h2>
@@ -753,8 +769,8 @@ document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea,sele
 
 
 /* ---------- pagine ---------- */
-const VIEWS=['pedala','allenamenti','test','attivita','impostazioni'];
-function route(){let h=location.hash.slice(1);if(h==='uscite')h='attivita';const v=VIEWS.includes(h)?h:'pedala';$$('[data-view]').forEach(x=>x.hidden=x.dataset.view!==v);$$('.views a').forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+v?'page':'false'));if(v==='pedala'){drawProf();drawLive()}if(v==='allenamenti')paintLib();if(v==='attivita'&&!curAct)paintRides();if(v==='test'){drawTest();paintTHist();loadPdfLib().catch(()=>{})}}
+const VIEWS=['pedala','allenamenti','test','attivita','analisi','impostazioni'];
+function route(){let h=location.hash.slice(1);if(h==='uscite')h='attivita';const v=VIEWS.includes(h)?h:'pedala';$$('[data-view]').forEach(x=>x.hidden=x.dataset.view!==v);$$('.views a').forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+v?'page':'false'));if(v==='pedala'){drawProf();drawLive()}if(v==='allenamenti')paintLib();if(v==='attivita'&&!curAct)paintRides();if(v==='analisi'&&FA.A){faSaved();faDraw();faMap();faCurve()}if(v==='test'){drawTest();paintTHist();loadPdfLib().catch(()=>{})}}
 addEventListener('hashchange',route);
 
 /* ---------- libreria e creazione allenamenti ---------- */
@@ -931,6 +947,245 @@ $('#icuTest').addEventListener('click',async()=>{ICU.key=$('#icuKey').value.trim
     icuMsg('Collegato all\'atleta '+(a.name||a.id||'')+' ('+(a.id||'')+')'+(f?' · FTP su Intervals: '+f+' W':''));
     const fb=$('#icuFtp');if(f&&f!==S.ftp){fb.hidden=false;fb.textContent='Usa FTP di Intervals ('+f+' W)';fb.onclick=()=>{S.ftp=f;saveS();$('#sFtp').value=f;eChips();paintE();paintWo();drawProf();fb.hidden=true;toast('FTP aggiornata a '+f+' W')}}else fb.hidden=true}
   catch(e){icuMsg(icuErr(e,res),true)}});
+
+/* ---------- lettore file .fit ---------- */
+function parseFIT(buf){
+  const dv=new DataView(buf),n=buf.byteLength,out={file:[],session:[],lap:[],record:[],event:[],sport:[],device:[],hrv:0};
+  const KEEP={0:'file',18:'session',19:'lap',20:'record',21:'event',12:'sport'};
+  const BT={0:[1,'u8',0xFF],1:[1,'s8',0x7F],2:[1,'u8',0xFF],3:[2,'s16',0x7FFF],4:[2,'u16',0xFFFF],5:[4,'s32',0x7FFFFFFF],6:[4,'u32',0xFFFFFFFF],7:[1,'str'],8:[4,'f32'],9:[8,'f64'],10:[1,'u8',0],11:[2,'u16',0],12:[4,'u32',0],13:[1,'u8',-1],14:[8,'s64'],15:[8,'u64'],16:[8,'u64z']};
+  const rd=(o,t,le)=>t==='u8'?dv.getUint8(o):t==='s8'?dv.getInt8(o):t==='u16'?dv.getUint16(o,le):t==='s16'?dv.getInt16(o,le):t==='u32'?dv.getUint32(o,le):t==='s32'?dv.getInt32(o,le):t==='f32'?dv.getFloat32(o,le):t==='f64'?dv.getFloat64(o,le):null;
+  let p=0,files=0;
+  while(p+12<=n){
+    const hs=dv.getUint8(p);if(hs<12||p+hs>n)break;
+    const ds=dv.getUint32(p+4,true),sig=String.fromCharCode(dv.getUint8(p+8),dv.getUint8(p+9),dv.getUint8(p+10),dv.getUint8(p+11));
+    if(sig!=='.FIT'){if(!files)throw new Error('Questo non è un file .fit');break}
+    files++;let o=p+hs;const end=Math.min(n,o+ds);const defs={};let lastTs=0;
+    try{while(o<end){
+      const h=dv.getUint8(o++);
+      if(h&0x80){const d=defs[(h>>5)&3];if(!d)throw new Error('def');const off=h&0x1F;let ts=(lastTs&~0x1F)+off;if(off<(lastTs&0x1F))ts+=0x20;lastTs=ts;o=readData(d,o,ts);continue}
+      const lt=h&0x0F;
+      if(h&0x40){const le=dv.getUint8(o+1)===0,gn=dv.getUint16(o+2,le),nf=dv.getUint8(o+4);o+=5;const f=[];let sz=0;
+        for(let i=0;i<nf;i++){const num=dv.getUint8(o),s=dv.getUint8(o+1),bt=dv.getUint8(o+2)&0x1F;f.push([num,s,bt]);sz+=s;o+=3}
+        let dsz=0;if(h&0x20){const nd=dv.getUint8(o++);for(let i=0;i<nd;i++){dsz+=dv.getUint8(o+1);o+=3}}
+        defs[lt]={le,gn,f,sz,dsz};continue}
+      const d=defs[lt];if(!d)throw new Error('def');o=readData(d,o,null)}}
+    catch(e){if(!out.record.length&&!out.session.length)throw new Error('File .fit danneggiato o non leggibile')}
+    p=end+2;
+    function readData(d,o,cts){
+      if(o+d.sz+d.dsz>end)throw new Error('eof');
+      const key=KEEP[d.gn];if(d.gn===78)out.hrv++;
+      if(!key){return o+d.sz+d.dsz}
+      const m={};let q=o;
+      for(const[num,s,bt]of d.f){const b=BT[bt];
+        if(b){if(b[1]==='str'){let t='';for(let i=0;i<s;i++){const c=dv.getUint8(q+i);if(!c)break;t+=String.fromCharCode(c)}try{t=decodeURIComponent(escape(t))}catch(e){}if(t)m[num]=t}
+          else if(b[0]<=s&&b[0]<=4||b[1]==='f64'&&s>=8){const v=rd(q,b[1],d.le);if(v!==b[2]&&!(b[1]==='f32'&&!isFinite(v)))m[num]=v}}
+        q+=s}
+      if(cts!=null&&m[253]==null)m[253]=cts;
+      if(m[253]!=null)lastTs=m[253];
+      out[key].push(m);return o+d.sz+d.dsz}
+  }
+  if(!files)throw new Error('Questo non è un file .fit');
+  return out}
+/* ---------- analisi: dati secondo per secondo ---------- */
+const FIT0=631065600000,SC=180/2147483648;
+function fitBuild(f){
+  const recs=f.record.filter(r=>r[253]!=null).sort((a,b)=>a[253]-b[253]);
+  if(recs.length<2)throw new Error('Nel file non ci sono dati registrati di un\'attività');
+  const ev=f.event.filter(e=>e[0]===0&&e[253]!=null).sort((a,b)=>a[253]-b[253]);
+  const stops=[];let st=null;for(const e of ev){if((e[1]===1||e[1]===4)&&st==null)st=e[253];else if(e[1]===0&&st!=null){stops.push([st,e[253]]);st=null}}
+  const run=t=>!stops.some(s=>t>s[0]&&t<=s[1]);
+  const val=(r,k,s,o)=>r[k]==null?NaN:r[k]/s-(o||0);
+  const alt=r=>r[78]!=null?r[78]/5-500:val(r,2,5,500),spd=r=>r[73]!=null?r[73]/1000:val(r,6,1000);
+  const T=[],P=[],H=[],C=[],V=[],D=[],A=[],LA=[],LO=[],TE=[],LR=[];
+  let prev=recs[0][253]-1,dist0=NaN,dAcc=0,lastD=0;
+  for(const r of recs){const t=r[253];let dt=t-prev;if(dt<=0)continue;
+    const p=val(r,7,1),h=val(r,3,1),c=val(r,4,1),v=spd(r),a=alt(r),d=val(r,5,100);
+    const la=r[0]!=null?r[0]*SC:NaN,lo=r[1]!=null?r[1]*SC:NaN,te=val(r,13,1),lr=r[30]!=null&&r[30]!==0xFF&&r[30]&0x80?r[30]&0x7F:NaN;
+    for(let k=dt-1;k>=0;k--){const ts=t-k;if(!run(ts))continue;const gap=k>0&&dt>10;
+      T.push(ts);P.push(gap?0:p);H.push(gap?NaN:h);C.push(gap?0:c);V.push(gap?0:v);A.push(a);LA.push(la);LO.push(lo);TE.push(te);LR.push(gap?NaN:lr);
+      if(!isNaN(d)){if(isNaN(dist0))dist0=d;lastD=d-dist0}else if(!isNaN(v))lastD+=gap?0:v;D.push(lastD)}
+    prev=t}
+  const n=T.length;if(n<2)throw new Error('Nel file non ci sono dati registrati di un\'attività');
+  const has=a=>a.some(x=>!isNaN(x)&&x>0);
+  const S0=f.session[0]||{},fid=f.file[0]||{},sp=f.sport[0]||{};
+  const laps=f.lap.filter(l=>l[2]!=null||l[253]!=null).map(l=>({t0:l[2]!=null?l[2]:l[253]-Math.round((l[7]||0)/1000),t1:l[253]!=null?l[253]:l[2]+Math.round((l[7]||0)/1000),trig:l[24]})).sort((a,b)=>a.t0-b.t0);
+  const idx=ts=>{let lo=0,hi=n;while(lo<hi){const m=lo+hi>>1;if(T[m]<ts)lo=m+1;else hi=m}return lo};
+  let L=laps.map(l=>({a:idx(l.t0+1),b:idx(l.t1+1),trig:l.trig})).filter(l=>l.b>l.a);
+  for(let i=1;i<L.length;i++)L[i].a=Math.max(L[i].a,L[i-1].b);L=L.filter(l=>l.b>l.a);
+  if(!L.length)L=[{a:0,b:n}];
+  // altitudine smussata (media mobile 30 s) per il dislivello
+  const Asm=[];if(has(A.map(x=>isNaN(x)?NaN:x+1000))){let s=0,c=0,q=[];for(let i=0;i<n;i++){const x=A[i];q.push(x);if(!isNaN(x)){s+=x;c++}if(q.length>30){const y=q.shift();if(!isNaN(y)){s-=y;c--}}Asm.push(c?s/c:NaN)}}
+  return{start:(recs[0][253]-1)*1000+FIT0,elapsed:recs[recs.length-1][253]-recs[0][253]+1,n,T,P,H,C,V,D,A,Asm,LA,LO,TE,LR,laps:L,
+    hasP:has(P),hasH:has(H),hasC:has(C),hasV:has(V),hasA:Asm.length>0&&Asm.some(x=>!isNaN(x)),hasG:LA.some(x=>!isNaN(x)&&x!==0),hasT:TE.some(x=>!isNaN(x)),hasLR:LR.some(x=>!isNaN(x)),
+    sport:S0[5],sub:S0[6],kcal:S0[11],sessAsc:S0[22],sessDesc:S0[23],thr:S0[45],sportName:sp[3]||'',maker:fid[1],product:fid[2],timer:S0[8]!=null?S0[8]/1000:null}}
+const nan=x=>isNaN(x);
+function fitStats(A,a,b,ftp,kg){const n=b-a;let sp=0,np=0,mp=0,sh=0,nh=0,mh=0,sc=0,nc=0,mc=0,sv=0,nv=0,mv=0,st=0,nt=0,sl=0,nl=0,np4=0,nn=0,r=0,q=[];
+  for(let i=a;i<b;i++){const p=A.P[i];if(!nan(p)){sp+=p;np++;if(p>mp)mp=p}
+    const pp=nan(p)?0:p;q.push(pp);r+=pp;if(q.length>30)r-=q.shift();if(q.length===30){np4+=(r/30)**4;nn++}
+    const h=A.H[i];if(!nan(h)&&h>0){sh+=h;nh++;if(h>mh)mh=h}
+    const c=A.C[i];if(!nan(c)&&c>0){sc+=c;nc++;if(c>mc)mc=c}
+    const v=A.V[i];if(!nan(v)){sv+=v;nv++;if(v>mv)mv=v}
+    const t=A.TE[i];if(!nan(t)){st+=t;nt++}const l=A.LR[i];if(!nan(l)){sl+=l;nl++}}
+  let gain=0,loss=0;if(A.hasA){let ref=NaN;for(let i=a;i<b;i++){const x=A.Asm[i];if(nan(x))continue;if(nan(ref)){ref=x;continue}const d=x-ref;if(d>=2){gain+=d;ref=x}else if(d<=-2){loss-=d;ref=x}}}
+  const dist=A.D[b-1]-(a?A.D[a-1]:0),ap=np?sp/np:0,NP=nn?Math.pow(np4/nn,.25):ap,IF=ftp&&NP?NP/ftp:0;
+  let dec=NaN;if(A.hasP&&A.hasH&&n>=1200){const m=a+(n>>1),half=(x,y)=>{let p=0,h=0,k=0;for(let i=x;i<y;i++){const hh=A.H[i];if(!nan(hh)&&hh>0){p+=nan(A.P[i])?0:A.P[i];h+=hh;k++}}return k&&h?p/h:NaN},r1=half(a,m),r2=half(m,b);if(r1>0)dec=(r1-r2)/r1*100}
+  return{dur:n,dist,v:n?dist/n:0,vmax:mv,ap,np:NP,mp,IF,tss:ftp?n*NP*IF/(ftp*3600)*100:0,vi:ap?NP/ap:0,kj:sp/1000,wkg:kg?ap/kg:0,npkg:kg?NP/kg:0,
+    hr:nh?sh/nh:0,hrmax:mh,cad:nc?sc/nc:0,cadmax:mc,temp:nt?st/nt:NaN,lr:nl?sl/nl:NaN,gain,loss,dec}}
+function bestOf(arr,a,b,w){if(b-a<w)return 0;let s=0,m=0;for(let i=a;i<b;i++){const x=arr[i];s+=nan(x)?0:x;if(i-a>=w){const y=arr[i-w];s-=nan(y)?0:y}if(i-a>=w-1&&s>m)m=s}return m/w}
+/* ---------- analisi .fit: pagina ---------- */
+const FHZ=[[0,'Z1','Recupero','#8d97a3'],[.6,'Z2','Fondo','#3b82c4'],[.7,'Z3','Aerobico','#2f9e5b'],[.8,'Z4','Soglia','#d9a400'],[.9,'Z5','Massimale','#d6332b']];
+const MAKER={1:'Garmin',23:'Suunto',32:'Wahoo',89:'Tacx',123:'Polar',260:'Zwift',265:'Strava',267:'Bryton',289:'Hammerhead',294:'Coros'};
+const SPORT={0:'Attività',1:'Corsa',2:'Ciclismo',5:'Nuoto',11:'Camminata',17:'Escursione'};
+const LANES=[['P','Potenza','W'],['H','Battito','bpm'],['C','Cadenza','rpm'],['V','Velocità','km/h'],['A','Altitudine','m']];
+const LCOL={H:'#d6332b',C:'#7c5cc4',V:'#3b82c4',A:'#8d97a3'};
+if(!S.fcmax)S.fcmax=185;
+const FA={A:null,name:'',file:'',sel:null,v0:0,v1:0,x:'t',sm:5,on:{P:1,H:1,C:1,V:0,A:1},hov:-1,cache:{},drag:null};
+const cssv=k=>{const e=$('#probe');e.style.color='var('+k+')';return getComputedStyle(e).color};
+const hzone=h=>{const r=h/S.fcmax;let z=FHZ[0];for(const x of FHZ)if(r>=x[0])z=x;return z};
+const fK=m=>f2(m/1000)+' km',fW=w=>Math.round(w)+' W',dash='–';
+function faSer(k){const A=FA.A,key=k+FA.sm;if(FA.cache[key])return FA.cache[key];
+  const src=k==='A'?A.Asm:A[k],n=A.n,o=new Float64Array(n),w=k==='A'?1:FA.sm;let s=0,c=0;
+  for(let i=0;i<n;i++){const x=src[i];if(!nan(x)){s+=x;c++}if(i>=w){const y=src[i-w];if(!nan(y)){s-=y;c--}}o[i]=c?s/c*(k==='V'?3.6:1):NaN}
+  return FA.cache[key]=o}
+async function faOpen(file){if(!file)return;const out=$('#faOut');
+  try{const buf=await file.arrayBuffer();const A=fitBuild(parseFIT(buf));
+    Object.assign(FA,{A,file:file.name,sel:null,v0:0,v1:A.n,hov:-1,cache:{},on:{P:A.hasP,H:A.hasH,C:A.hasC,V:A.hasV&&!A.hasP,A:A.hasA}});
+    const d=new Date(A.start);FA.name=(A.sportName&&!/^(cycling|ride|bike)$/i.test(A.sportName)?A.sportName:SPORT[A.sport]||'Attività')+(A.sub===6||A.sub===58?' indoor':'')+' del '+d.toLocaleDateString('it-IT',{day:'numeric',month:'long'});
+    faRender();$('#faDrop').classList.add('mini');toast('File letto: '+fT(A.n)+' di attività')}
+  catch(e){out.innerHTML=`<div class="empty">Non riesco a leggere <b>${esc(file.name)}</b>: ${esc(e.message||'formato non valido')}.<br>Serve il file .fit originale (da ELEMNT, Garmin, Zwift, oppure Strava → Esporta originale).</div>`}}
+function faRender(){const A=FA.A,s=fitStats(A,0,A.n,S.ftp,S.kg),sv=A.sessAsc!=null?A.sessAsc:s.gain;
+  const dev=[MAKER[A.maker],A.sportName].filter(Boolean).join(' · ');
+  const it=[['Tempo in movimento',fT(A.n)],['Tempo totale',fT(A.elapsed)],A.hasV||s.dist>0?['Distanza',fK(s.dist)]:0,s.dist>0?['Velocità media',f1(s.v*3.6)+' km/h']:0,s.vmax?['Velocità max',f1(s.vmax*3.6)+' km/h']:0,A.hasA?['Dislivello +',Math.round(sv)+' m']:0,
+    A.hasP?['Potenza media',fW(s.ap)]:0,A.hasP?['Normalizzata',fW(s.np)]:0,A.hasP?['Potenza max',fW(s.mp)]:0,A.hasP&&S.kg?['W/kg medi',f2(s.wkg)]:0,A.hasP?['IF',f2(s.IF)]:0,A.hasP?['TSS',Math.round(s.tss)]:0,A.hasP?['Variabilità (VI)',f2(s.vi)]:0,A.hasP?['Lavoro',Math.round(s.kj)+' kJ']:0,A.kcal?['Calorie',A.kcal+' kcal']:0,
+    A.hasH?['FC media',Math.round(s.hr)+' bpm']:0,A.hasH?['FC max',s.hrmax+' bpm']:0,A.hasC?['Cadenza media',Math.round(s.cad)+' rpm']:0,A.hasC?['Cadenza max',s.cadmax+' rpm']:0,A.hasT?['Temperatura',f1(s.temp)+' °C']:0,A.hasLR?['Bilanciamento S/D',Math.round(100-s.lr)+' / '+Math.round(s.lr)]:0,!nan(s.dec)?['Disaccoppiamento Pw:FC',f1(s.dec)+'%']:0].filter(Boolean);
+  const b20=A.hasP?bestOf(A.P,0,A.n,1200):0;
+  $('#faOut').innerHTML=`<div class="mut">${yFmt(A.start)}, ore ${hFmt(A.start)}${dev?' · '+esc(dev):''} · ${esc(FA.file)}</div>
+  <div class="row" style="margin-top:4px"><input id="faName" value="${esc(FA.name)}" aria-label="Nome attività" style="flex:1 1 260px;font-family:'Barlow Condensed',sans-serif;font-size:30px;font-weight:600;max-width:640px"><button class="go" id="faSave">Salva in Attività</button></div>
+  <div class="row small" style="margin-top:10px"><label class="row">FTP <input type="number" id="faFtp" value="${S.ftp}" min="50" max="600" style="width:5.2em"> W</label><label class="row">Peso <input type="number" id="faKg" value="${S.kg}" min="30" max="200" step="0.5" style="width:5.2em"> kg</label><label class="row">FC max <input type="number" id="faHm" value="${S.fcmax}" min="100" max="230" style="width:5.2em"> bpm</label>
+  ${A.thr&&A.thr!==S.ftp?`<button id="faThr" data-v="${A.thr}">Usa FTP del file (${A.thr} W)</button>`:''}${b20&&Math.round(b20*.95)>S.ftp?`<button id="faEst" data-v="${Math.round(b20*.95)}">FTP stimata ${Math.round(b20*.95)} W (95% dei 20′): usala</button>`:''}</div>
+  <div class="dgrid">${it.map(([k,v])=>`<div><span>${k}</span><b>${v}</b></div>`).join('')}</div>
+  <div class="row" style="justify-content:space-between;margin-top:18px">
+    <div class="row" id="faTg">${LANES.filter(([k])=>k==='A'?A.hasA:A['has'+k]).map(([k,l])=>`<button class="tg" data-k="${k}" aria-pressed="${!!FA.on[k]}"><i style="background:${k==='P'?'var(--pink)':LCOL[k]}"></i>${l}</button>`).join('')}</div>
+    <div class="row"><span class="seg" id="faX"><button data-x="t" aria-pressed="${FA.x==='t'}">Tempo</button><button data-x="d" aria-pressed="${FA.x==='d'}" ${s.dist>0?'':'disabled'}>Distanza</button></span>
+    <label class="row small">Media <select id="faSm">${[1,3,5,10,30,60].map(v=>`<option value="${v}" ${v===FA.sm?'selected':''}>${v} s</option>`).join('')}</select></label></div></div>
+  <div class="fig" id="faFig" style="margin-top:10px"><canvas id="faCv" aria-label="Grafico dell'attività: trascina per selezionare un tratto"></canvas><div class="fatip" id="faTip" hidden></div></div>
+  <div class="figcap"><span>Trascina sul grafico per analizzare un tratto · tocca un lap nella tabella per selezionarlo</span><span class="row" style="gap:6px"><button id="faZoom" disabled>Ingrandisci selezione</button><button id="faAll" disabled>Vista intera</button></span></div>
+  <div id="faSel"></div>
+  <h3 style="font-size:26px;margin:24px 0 8px">Lap <span class="mut small" style="font-family:Barlow,sans-serif;font-weight:500">${A.laps.length===1?'nel file c\'è un solo lap':A.laps.length+' lap'}</span></h3>
+  <div style="overflow-x:auto"><table class="stack" id="faLaps"></table></div>
+  <div class="dcols">
+    ${A.hasP?`<div><h3 style="font-size:24px;margin-bottom:8px">Tempo nelle zone di potenza</h3><div id="faZP"></div></div>`:''}
+    ${A.hasH?`<div><h3 style="font-size:24px;margin-bottom:8px">Tempo nelle zone cardio</h3><div id="faZH"></div><p class="mut small">Zone in % della FC max (${S.fcmax} bpm): Z2 da 60%, Z3 da 70%, Z4 da 80%, Z5 da 90%.</p></div>`:''}
+  </div>
+  <div class="dcols">
+    ${A.hasP?`<div><h3 style="font-size:24px;margin-bottom:8px">Curva di potenza</h3><div class="fig" style="min-height:220px"><svg id="faPC" role="img" aria-label="Migliori potenze per durata"></svg></div><div id="faBest"></div></div>`:''}
+    ${A.hasG?`<div><h3 style="font-size:24px;margin-bottom:8px">Percorso</h3><div class="fig" style="min-height:300px"><svg id="faMap" role="img" aria-label="Traccia GPS"></svg></div><div class="figcap"><span><span class="leg"><i style="background:#2f9e5b;border-radius:50%"></i>Partenza</span><span class="leg"><i style="background:#d6332b;border-radius:50%"></i>Arrivo</span><span class="leg"><i style="background:var(--ink);height:4px"></i>Selezione</span></span></div></div>`:''}
+  </div>`;
+  faLaps();faZones();faCurve();faSaved();requestAnimationFrame(()=>{faDraw();faMap()});roF.observe($('#faFig'))}
+function faSaved(){const b=$('#faSave');if(!b||!FA.A)return;const on=rides.some(r=>r.id==='f'+FA.A.start);b.disabled=on;b.textContent=on?'Salvata in Attività ✓':'Salva in Attività'}
+function faRange(){return FA.sel||[0,FA.A.n]}
+function faZones(){const A=FA.A,[a,b]=faRange(),n=b-a||1;
+  if($('#faZP')){const zt=ZN.map(()=>0);for(let i=a;i<b;i++){const p=A.P[i];zt[ZN.indexOf(zone(nan(p)?0:p))]++}
+    $('#faZP').innerHTML=ZN.map((z,i)=>`<div class="zrow"><span>${z[1]} ${z[2]}</span><i style="width:${(zt[i]/n*100).toFixed(1)}%;background:${z[3]}"></i><span class="n">${fT(zt[i])}</span><span class="n mut">${Math.round(zt[i]/n*100)}%</span></div>`).join('')}
+  if($('#faZH')){const zt=FHZ.map(()=>0);let m=0;for(let i=a;i<b;i++){const h=A.H[i];if(nan(h)||!h)continue;zt[FHZ.indexOf(hzone(h))]++;m++}m=m||1;
+    $('#faZH').innerHTML=FHZ.map((z,i)=>`<div class="zrow"><span>${z[1]} ${z[2]}</span><i style="width:${(zt[i]/m*100).toFixed(1)}%;background:${z[3]}"></i><span class="n">${fT(zt[i])}</span><span class="n mut">${Math.round(zt[i]/m*100)}%</span></div>`).join('')}}
+function faLaps(){const A=FA.A,L=A.laps,st=L.map(l=>fitStats(A,l.a,l.b,S.ftp,S.kg));
+  const col=[['Lap',(l,s,i)=>i+1],['Inizio',l=>fT(l.a)],['Durata',(l,s)=>fT(s.dur)],s0=>s0.dist>0&&['Distanza',(l,s)=>f2(s.dist/1000)],A.hasP&&['Pot. media',(l,s)=>`<span class="pill" style="background:${zone(s.ap)[3]}">${Math.round(s.ap)}</span>`],A.hasP&&['NP',(l,s)=>Math.round(s.np)],A.hasP&&['Pot. max',(l,s)=>s.mp],A.hasP&&S.kg&&['W/kg',(l,s)=>f2(s.wkg)],
+    A.hasH&&['FC media',(l,s)=>s.hr?Math.round(s.hr):dash],A.hasH&&['FC max',(l,s)=>s.hrmax||dash],A.hasC&&['Cadenza',(l,s)=>s.cad?Math.round(s.cad):dash],(A.hasV||A.D[A.n-1]>0)&&['km/h',(l,s)=>f1(s.v*3.6)],A.hasA&&['Disl. +',(l,s)=>Math.round(s.gain)]];
+  const tot=fitStats(A,0,A.n,S.ftp,S.kg),cs=col.map(c=>typeof c==='function'?c(tot):c).filter(Boolean),sel=FA.sel;
+  $('#faLaps').innerHTML=`<thead><tr>${cs.map((c,i)=>`<th class="${i>1?'n':''}">${c[0]}</th>`).join('')}</tr></thead><tbody>${L.map((l,i)=>`<tr data-lap="${i}" class="${sel&&sel[0]===l.a&&sel[1]===l.b?'on':''}" tabindex="0">${cs.map((c,j)=>`<td class="${j>1?'n':''}">${c[1](l,st[i],i)}</td>`).join('')}</tr>`).join('')}</tbody>`}
+function faCurve(){const sv=$('#faPC');if(!sv)return;const A=FA.A,[a,b]=faRange(),n=b-a,Wd=sv.clientWidth||600,Ht=sv.clientHeight||220,pad=24,lp=40;
+  const ds=[1,2,3,5,7,10,15,20,30,45,60,90,120,180,240,300,420,600,900,1200,1800,2700,3600,5400,7200,10800,14400,21600].filter(d=>d<=n);
+  const pts=ds.map(d=>[d,bestOf(A.P,a,b,d)]);const mx=Math.max(S.ftp*1.2,...pts.map(p=>p[1]))*1.05,lx=d=>lp+Math.log(d)/Math.log(Math.max(2,n))*(Wd-lp-10),ly=w=>Ht-pad-w/mx*(Ht-pad-10);
+  let h=`<line x1="${lp}" x2="${Wd}" y1="${ly(S.ftp)}" y2="${ly(S.ftp)}" stroke="var(--mut)" stroke-dasharray="4 4"/><text x="${lp+4}" y="${ly(S.ftp)-5}" font-size="12" fill="var(--mut)">FTP ${S.ftp} W</text>`;
+  for(let w=100;w<mx;w+=w<500?100:200)h+=`<text x="${lp-6}" y="${ly(w)+4}" font-size="12" fill="var(--mut)" text-anchor="end">${w}</text>`;
+  for(const[d,l]of[[1,'1s'],[5,'5s'],[30,'30s'],[60,'1′'],[300,'5′'],[1200,'20′'],[3600,'1h'],[10800,'3h']])if(d<=n)h+=`<text x="${lx(d)}" y="${Ht-6}" font-size="12" fill="var(--mut)" text-anchor="middle">${l}</text><line x1="${lx(d)}" x2="${lx(d)}" y1="10" y2="${Ht-pad}" stroke="var(--line)"/>`;
+  if(pts.length>1)h+=`<polyline points="${pts.map(p=>lx(p[0]).toFixed(1)+','+ly(p[1]).toFixed(1)).join(' ')}" fill="none" stroke="var(--pink)" stroke-width="3" stroke-linejoin="round"/>`+pts.map(p=>`<circle cx="${lx(p[0]).toFixed(1)}" cy="${ly(p[1]).toFixed(1)}" r="3" fill="var(--pink)"><title>${fD(p[0])}: ${Math.round(p[1])} W</title></circle>`).join('');
+  sv.innerHTML=h;
+  const key=[[5,'5 s'],[15,'15 s'],[30,'30 s'],[60,'1 min'],[300,'5 min'],[600,'10 min'],[1200,'20 min'],[3600,'60 min']].filter(x=>x[0]<=n);
+  $('#faBest').innerHTML=`<div class="dgrid" style="margin:10px 0 0">${key.map(([d,l])=>{const w=bestOf(A.P,a,b,d);return`<div><span>${l}</span><b>${Math.round(w)} W</b>${S.kg?`<span>${f2(w/S.kg)} W/kg</span>`:''}</div>`}).join('')}</div>`}
+function faMap(){const sv=$('#faMap');if(!sv)return;const A=FA.A,Wd=sv.clientWidth,Ht=sv.clientHeight;if(!Wd)return;
+  const ok=i=>!nan(A.LA[i])&&A.LA[i]!==0;let la0=90,la1=-90,lo0=180,lo1=-180;for(let i=0;i<A.n;i++)if(ok(i)){const a=A.LA[i],o=A.LO[i];if(a<la0)la0=a;if(a>la1)la1=a;if(o<lo0)lo0=o;if(o>lo1)lo1=o}
+  const k=Math.cos((la0+la1)/2*Math.PI/180),w=(lo1-lo0)*k||1e-6,hh=(la1-la0)||1e-6,sc=Math.min((Wd-24)/w,(Ht-24)/hh),ox=(Wd-w*sc)/2,oy=(Ht-hh*sc)/2;
+  const P=i=>`${(ox+(A.LO[i]-lo0)*k*sc).toFixed(1)},${(oy+(la1-A.LA[i])*sc).toFixed(1)}`,st=Math.max(1,Math.floor(A.n/1500));
+  const line=(a,b,c,wd)=>{const p=[];for(let i=a;i<b;i+=st)if(ok(i))p.push(P(i));return p.length>1?`<polyline points="${p.join(' ')}" fill="none" stroke="${c}" stroke-width="${wd}" stroke-linejoin="round" stroke-linecap="round"/>`:''};
+  let f=-1,l=-1;for(let i=0;i<A.n;i++)if(ok(i)){if(f<0)f=i;l=i}
+  let h=line(0,A.n,'var(--pink)',3);if(FA.sel)h+=line(FA.sel[0],FA.sel[1],'var(--ink)',5);
+  if(f>=0){const[a,b]=P(f).split(','),[c,d]=P(l).split(',');h+=`<circle cx="${a}" cy="${b}" r="6" fill="#2f9e5b" stroke="#fff" stroke-width="2"/><circle cx="${c}" cy="${d}" r="6" fill="#d6332b" stroke="#fff" stroke-width="2"/>`}
+  if(FA.hov>=0&&ok(FA.hov)){const[a,b]=P(FA.hov).split(',');h+=`<circle cx="${a}" cy="${b}" r="7" fill="var(--ink)" stroke="#fff" stroke-width="2"/>`}
+  sv.innerHTML=h}
+/* grafico a corsie */
+function faGeom(){const cv=$('#faCv'),A=FA.A,W=cv.clientWidth,lanes=LANES.filter(([k])=>FA.on[k]),lh=W<600?80:100;return{cv,A,W,lanes,lh,H:lanes.length*(lh+8)+26}}
+function faXof(i){const A=FA.A,{v0,v1}=FA;if(FA.x==='d'){const d0=v0?A.D[v0-1]:0,d1=A.D[v1-1];return(A.D[i]-d0)/((d1-d0)||1)}return(i-v0)/((v1-v0)||1)}
+function faIat(fr){const{v0,v1}=FA;let lo=v0,hi=v1-1;if(FA.x!=='d')return clamp(Math.round(v0+fr*(v1-v0)),v0,v1-1);while(lo<hi){const m=lo+hi>>1;if(faXof(m)<fr)lo=m+1;else hi=m}return lo}
+function faDraw(){const cv=$('#faCv');if(!cv||!FA.A)return;const{A,W,lanes,lh,H}=faGeom();if(!W)return;const fig=$('#faFig');fig.style.minHeight=H+'px';
+  const dpr=devicePixelRatio||1;cv.width=W*dpr;cv.height=H*dpr;const x=cv.getContext('2d');x.scale(dpr,dpr);x.clearRect(0,0,W,H);
+  const cMut=cssv('--mut'),cLine=cssv('--line'),cInk=cssv('--ink'),cBg=cssv('--bg');x.font='13px Barlow,system-ui,sans-serif';
+  const cols=[];for(let px=0;px<=W;px++)cols.push(faIat(px/W));
+  const X=i=>faXof(i)*W;
+  lanes.forEach(([k,lbl,u],li)=>{const y0=li*(lh+8),ser=faSer(k),vals=[];
+    for(let px=0;px<W;px++){const a=cols[px],b=Math.max(a+1,cols[px+1]);let s=0,c=0;for(let i=a;i<b&&i<FA.v1;i++){const v=ser[i];if(!nan(v)){s+=v;c++}}vals.push(c?s/c:NaN)}
+    const fin=vals.filter(v=>!nan(v));if(!fin.length)return;let mn=Math.min(...fin),mx=Math.max(...fin);
+    if(k==='P'){mn=0;mx=Math.max(mx,S.ftp*1.1)}else if(k==='C'||k==='V'){mn=0}else{const pd=Math.max(5,(mx-mn)*.1);mn-=pd;mx+=pd}mx=mx*1.04||1;
+    const Y=v=>y0+lh-(v-mn)/(mx-mn)*(lh-6);
+    // lap alternati
+    A.laps.forEach((l,i)=>{if(i%2)return;const a=X(clamp(l.a,FA.v0,FA.v1-1)),b=X(clamp(l.b-1,FA.v0,FA.v1-1));if(b>a){x.fillStyle=cLine;x.globalAlpha=.45;x.fillRect(a,y0,b-a,lh);x.globalAlpha=1}});
+    if(k==='P'){for(let px=0;px<W;px++){const v=vals[px];if(nan(v)||v<=0)continue;x.fillStyle=zone(v)[3];x.fillRect(px,Y(v),1.02,y0+lh-Y(v))}
+      x.setLineDash([4,4]);x.strokeStyle=cMut;x.beginPath();x.moveTo(0,Y(S.ftp));x.lineTo(W,Y(S.ftp));x.stroke();x.setLineDash([])}
+    else{x.strokeStyle=LCOL[k];x.lineWidth=k==='A'?1.5:1.6;x.beginPath();let pen=false;for(let px=0;px<W;px++){const v=vals[px];if(nan(v)){pen=false;continue}pen?x.lineTo(px,Y(v)):x.moveTo(px,Y(v));pen=true}x.stroke();
+      if(k==='A'){x.lineTo(W,y0+lh);x.lineTo(0,y0+lh);x.closePath();x.globalAlpha=.25;x.fillStyle=LCOL.A;x.fill();x.globalAlpha=1}}
+    x.fillStyle=cMut;x.textAlign='left';x.fillText(`${lbl} · max ${Math.round(k==='P'||k==='C'?mx/1.04:mx/1.04)} ${u}`,6,y0+15);
+    if(li===0&&A.laps.length>1)A.laps.forEach((l,i)=>{const a=X(clamp(l.a,FA.v0,FA.v1-1)),b=X(clamp(l.b-1,FA.v0,FA.v1-1));if(b-a>22&&l.b>FA.v0&&l.a<FA.v1){x.fillStyle=cInk;x.textAlign='center';x.fillText('L'+(i+1),(a+b)/2,y0+lh-6)}});
+    x.strokeStyle=cLine;x.lineWidth=1;x.beginPath();x.moveTo(0,y0+lh+.5);x.lineTo(W,y0+lh+.5);x.stroke()});
+  // asse x
+  const yA=H-8;x.fillStyle=cMut;x.textAlign='center';
+  if(FA.x==='d'){const d0=FA.v0?A.D[FA.v0-1]:0,span=(A.D[FA.v1-1]-d0)/1000,stp=[.5,1,2,5,10,20,50].find(s=>span/s<=(W<600?5:10))||100;for(let km=Math.ceil(d0/1000/stp)*stp;km<d0/1000+span;km+=stp){const px=(km-d0/1000)/span*W;if(px>14&&px<W-14)x.fillText(f1(km).replace(',0','')+' km',px,yA)}}
+  else{const span=FA.v1-FA.v0,stp=[60,300,600,900,1800,3600,7200].find(s=>span/s<=(W<600?5:9))||14400;for(let t=Math.ceil(FA.v0/stp)*stp;t<FA.v1;t+=stp){const px=(t-FA.v0)/span*W;if(px>14&&px<W-14)x.fillText(t>=3600?fT(t).slice(0,-3):Math.round(t/60)+'′',px,yA)}}
+  // selezione e cursore
+  const sel=FA.drag&&FA.drag.moved?[Math.min(FA.drag.a,FA.drag.b),Math.max(FA.drag.a,FA.drag.b)]:FA.sel;
+  if(sel){const a=X(clamp(sel[0],FA.v0,FA.v1-1)),b=X(clamp(sel[1]-1,FA.v0,FA.v1-1));x.fillStyle=cssv('--pink');x.globalAlpha=.16;x.fillRect(a,0,Math.max(2,b-a),H-26);x.globalAlpha=1;x.fillStyle=cssv('--pink');x.fillRect(a,0,2,H-26);x.fillRect(b-2,0,2,H-26)}
+  if(FA.hov>=FA.v0&&FA.hov<FA.v1){const px=X(FA.hov);x.strokeStyle=cInk;x.lineWidth=1;x.beginPath();x.moveTo(px+.5,0);x.lineTo(px+.5,H-26);x.stroke()}
+  $('#faZoom').disabled=!FA.sel;$('#faAll').disabled=FA.v0===0&&FA.v1===A.n}
+function faTip(){const tip=$('#faTip'),A=FA.A,i=FA.hov;if(i<0||!A){tip.hidden=true;return}const{W}=faGeom();
+  let h=`<b>${fT(i)}</b>${A.D[i]>0?' · '+fK(A.D[i]):''}`;for(const[k,l,u]of LANES)if(FA.on[k]){const v=faSer(k)[i];h+=`<br>${l}: <b>${nan(v)?dash:Math.round(v*(k==='V'?10:1))/(k==='V'?10:1)}</b> ${u}`}
+  tip.innerHTML=h.replace(/(\d)\.(\d)/g,'$1,$2');tip.hidden=false;const px=faXof(i)*W;tip.style.left=(px>W/2?px-tip.offsetWidth-12:px+12)+'px';tip.style.top='8px'}
+function faSelPaint(){const el=$('#faSel'),A=FA.A;faLaps();faZones();faCurve();faMap();if(!FA.sel){el.innerHTML='';return}const[a,b]=FA.sel,s=fitStats(A,a,b,S.ftp,S.kg),li=A.laps.findIndex(l=>l.a===a&&l.b===b);
+  const it=[['Durata',fT(s.dur)],s.dist>0?['Distanza',fK(s.dist)]:0,s.dist>0?['Velocità media',f1(s.v*3.6)+' km/h']:0,A.hasA?['Dislivello +',Math.round(s.gain)+' m']:0,A.hasA&&s.dist>200?['Pendenza media',f1((A.Asm[b-1]-A.Asm[a])/s.dist*100)+'%']:0,A.hasP?['Potenza media',fW(s.ap)]:0,A.hasP?['Normalizzata',fW(s.np)]:0,A.hasP?['Potenza max',fW(s.mp)]:0,A.hasP&&S.kg?['W/kg medi',f2(s.wkg)]:0,A.hasP?['IF',f2(s.IF)]:0,A.hasP?['Lavoro',Math.round(s.kj)+' kJ']:0,A.hasH?['FC media',s.hr?Math.round(s.hr)+' bpm':dash]:0,A.hasH?['FC max',s.hrmax?s.hrmax+' bpm':dash]:0,A.hasC?['Cadenza media',s.cad?Math.round(s.cad)+' rpm':dash]:0].filter(Boolean);
+  el.innerHTML=`<div class="box" style="margin-top:12px"><div class="row" style="justify-content:space-between"><h3>${li>=0?'Lap '+(li+1):'Tratto selezionato'} <span class="mut small" style="font-family:Barlow,sans-serif;font-weight:500">da ${fT(a)} a ${fT(b)}</span></h3><button id="faClr">Togli selezione</button></div><div class="dgrid" style="margin:8px 0 0">${it.map(([k,v])=>`<div><span>${k}</span><b>${v}</b></div>`).join('')}</div><p class="mut small" style="margin:8px 0 0">Zone, curva di potenza e percorso qui sotto ora mostrano solo questo tratto.</p></div>`}
+const roF=new ResizeObserver(()=>{faDraw();faMap();faCurve()});
+function faSetSel(r){FA.sel=r;FA.hov=-1;$('#faTip').hidden=true;faSelPaint();faDraw()}
+const faPx=e=>{const r=$('#faCv').getBoundingClientRect();return faIat(clamp((e.clientX-r.left)/r.width,0,1))};
+$('#faOut').addEventListener('pointerdown',e=>{if(e.target.id!=='faCv')return;const i=faPx(e);FA.drag={a:i,b:i,x:e.clientX,moved:false,id:e.pointerId};FA.hov=i;faDraw();faTip();faMap()});
+$('#faOut').addEventListener('pointermove',e=>{if(e.target.id!=='faCv'&&!FA.drag)return;if(!FA.A)return;const i=faPx(e);FA.hov=i;if(FA.drag){FA.drag.b=i;if(Math.abs(e.clientX-FA.drag.x)>6&&!FA.drag.moved){FA.drag.moved=true;try{$('#faCv').setPointerCapture(FA.drag.id)}catch(er){}}}faDraw();faTip();faMap()});
+const faUp=e=>{const d=FA.drag;FA.drag=null;if(!d)return;if(d.moved){const a=Math.min(d.a,d.b),b=Math.max(d.a,d.b)+1;if(b-a>=5){faSetSel([a,b]);return}}faDraw()};
+$('#faOut').addEventListener('pointerup',faUp);$('#faOut').addEventListener('pointercancel',()=>{FA.drag=null;faDraw()});
+$('#faOut').addEventListener('pointerleave',e=>{if(e.target.id==='faCv'&&!FA.drag){FA.hov=-1;$('#faTip').hidden=true;faDraw();faMap()}},true);
+$('#faOut').addEventListener('click',e=>{const A=FA.A;if(!A)return;const tr=e.target.closest('tr[data-lap]');if(tr){const l=A.laps[+tr.dataset.lap];faSetSel(FA.sel&&FA.sel[0]===l.a&&FA.sel[1]===l.b?null:[l.a,l.b]);return}
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.k){FA.on[b.dataset.k]=!FA.on[b.dataset.k];if(!LANES.some(([k])=>FA.on[k]))FA.on[b.dataset.k]=1;b.setAttribute('aria-pressed',!!FA.on[b.dataset.k]);faDraw()}
+  if(b.dataset.x&&!b.disabled){FA.x=b.dataset.x;$$('#faX button').forEach(x=>x.setAttribute('aria-pressed',x===b));faDraw()}
+  if(b.id==='faClr')faSetSel(null);
+  if(b.id==='faZoom'&&FA.sel){[FA.v0,FA.v1]=FA.sel;faDraw()}
+  if(b.id==='faAll'){FA.v0=0;FA.v1=A.n;faDraw()}
+  if(b.id==='faThr'||b.id==='faEst'){faSetFtp(+b.dataset.v)}
+  if(b.id==='faSave')faSaveAct()});
+$('#faOut').addEventListener('keydown',e=>{const tr=e.target.closest('tr[data-lap]');if(tr&&(e.key==='Enter'||e.key===' ')){e.preventDefault();tr.click()}});
+function faSetFtp(v){S.ftp=v;saveS();$('#sFtp').value=v;eChips();paintE();paintWo();drawProf();faRender();if(FA.sel)faSelPaint();toast('FTP aggiornata a '+v+' W')}
+$('#faOut').addEventListener('change',e=>{const t=e.target,v=parseFloat(t.value);
+  if(t.id==='faSm'){FA.sm=+t.value;faDraw();return}
+  if(t.id==='faName'){FA.name=t.value.trim()||FA.name;return}
+  if(!(isFinite(v)&&v>0))return;
+  if(t.id==='faFtp')faSetFtp(Math.round(v));
+  if(t.id==='faKg'){S.kg=v;saveS();$('#sKg').value=v;faRender();if(FA.sel)faSelPaint()}
+  if(t.id==='faHm'){S.fcmax=Math.round(v);saveS();faRender();if(FA.sel)faSelPaint()}});
+async function faSaveAct(){const A=FA.A;if(!A)return;const id='f'+A.start;if(rides.some(r=>r.id===id)){faSaved();return}
+  const s=fitStats(A,0,A.n,S.ftp,S.kg),r1=x=>nan(x)?0:Math.round(x),sm=[];
+  for(let i=0;i<A.n;i++){const q=[r1(A.P[i]),r1(A.C[i]),r1(A.H[i]),nan(A.V[i])?0:Math.round(A.V[i]*100)/100,Math.round(A.D[i]),nan(A.A[i])?0:Math.round(A.A[i]*10)/10];if(!nan(A.LA[i])&&A.LA[i]!==0)q.push(+A.LA[i].toFixed(6),+A.LO[i].toFixed(6));sm.push(q)}
+  const rec={id,start:A.start,ftp:S.ftp,mode:'fit',name:FA.name,dur:A.n,dist:Math.round(s.dist),gain:Math.round(A.sessAsc!=null?A.sessAsc:s.gain),kj:Math.round(s.kj),ap:Math.round(s.ap),np:A.hasP?Math.round(s.np):0,maxp:Math.round(s.mp),ahr:Math.round(s.hr),acad:Math.round(s.cad),s:sm};
+  rides.push(rec);sortR();if(await saveAct(rec)){toast('Salvata in Attività');faSaved()}}
+$('#faB').addEventListener('click',()=>$('#faFile').click());
+$('#faFile').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';faOpen(f)});
+{const dz=$('#faDrop');dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('on')});dz.addEventListener('dragleave',()=>dz.classList.remove('on'));dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('on');faOpen(e.dataTransfer.files[0])})}
 
 /* ---------- avvio ---------- */
 fillWoSel();loadWo(S.wo);eChips();paintG();paintE();setMode(S.mode);paintStats();goBtn();route();loadActs();
